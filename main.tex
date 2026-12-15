@@ -22,11 +22,66 @@
 \definecolor{paper}{HTML}{F3F6F8}
 \hypersetup{colorlinks=true,linkcolor=jade,urlcolor=jade,citecolor=jade,
  pdfauthor={GPT Astra},pdftitle={平方和优化与非线性控制：从 Gram 矩阵到小车倒立摆},pdfsubject={五个 SOS 控制器综合算例及推导}}
+% The QR below encodes the same repository URL (byte mode, ECC M).
+% It includes a four-module quiet zone and needs no external image or package.
+\newcommand{\repoURL}{https://github.com/sunwenxin/SOS-Control-Lab}
+\newcommand{\repoLink}{\href{\repoURL}{\repoURL}}
+\ExplSyntaxOn
+\newcommand{\repoRow}[1]{
+  \hbox{\tl_map_inline:nn{#1}{
+    \ifnum ##1=1\relax \rule{1pt}{1.04pt}\else \kern1pt\fi
+  }\vrule width0pt height1.04pt depth0pt}
+  \kern-0.04pt
+}
+\ExplSyntaxOff
+\newcommand{\repoQR}{\resizebox{38mm}{!}{\color{black}\vbox{\offinterlineskip
+  \repoRow{00000000000000000000000000000000000000000}%
+  \repoRow{00000000000000000000000000000000000000000}%
+  \repoRow{00000000000000000000000000000000000000000}%
+  \repoRow{00000000000000000000000000000000000000000}%
+  \repoRow{00001111111010011111111110010011111110000}%
+  \repoRow{00001000001011010100101001111010000010000}%
+  \repoRow{00001011101001111001010111101010111010000}%
+  \repoRow{00001011101011110010100011101010111010000}%
+  \repoRow{00001011101000100010000010010010111010000}%
+  \repoRow{00001000001001001000011111100010000010000}%
+  \repoRow{00001111111010101010101010101011111110000}%
+  \repoRow{00000000000010000000010010000000000000000}%
+  \repoRow{00001011011101111110111111101010010110000}%
+  \repoRow{00000110110001001000000111010011011000000}%
+  \repoRow{00000000111111110010010000010101110110000}%
+  \repoRow{00001110110001101111001000000011010000000}%
+  \repoRow{00001000011111100000001001011101110110000}%
+  \repoRow{00000000010100001000111001101001010100000}%
+  \repoRow{00000100011000000001111001001010011000000}%
+  \repoRow{00000011100110100010100111001111011000000}%
+  \repoRow{00001100101111100011001101110110111000000}%
+  \repoRow{00000001110111101011010011111110110110000}%
+  \repoRow{00001110111001110001110010101111101000000}%
+  \repoRow{00001011000011010010000101011010100100000}%
+  \repoRow{00000101111001100101001010000101011100000}%
+  \repoRow{00001000010111111001001001010010010010000}%
+  \repoRow{00000001101101001110111001010110001110000}%
+  \repoRow{00000110010011000010101100001011110100000}%
+  \repoRow{00001111101011110111010000111111100110000}%
+  \repoRow{00000000000010110111110110001000110110000}%
+  \repoRow{00001111111011000100100110111010100000000}%
+  \repoRow{00001000001010100111000011111000111110000}%
+  \repoRow{00001011101000111101010110011111101100000}%
+  \repoRow{00001011101011100010011111010001011110000}%
+  \repoRow{00001011101011000000010100100011000000000}%
+  \repoRow{00001000001000000011110100110101100010000}%
+  \repoRow{00001111111010111101011001010000111000000}%
+  \repoRow{00000000000000000000000000000000000000000}%
+  \repoRow{00000000000000000000000000000000000000000}%
+  \repoRow{00000000000000000000000000000000000000000}%
+  \repoRow{00000000000000000000000000000000000000000}%
+}}}
 \pagestyle{fancy}\fancyhf{}
 \newcommand{\running}{学习路线}
 \fancyhead[L]{\small\sffamily\color{muted}平方和优化与非线性控制}
 \fancyhead[R]{\small\sffamily\color{jade}\running}
-\fancyfoot[L]{\footnotesize\sffamily\color{muted}SOS \enspace / \enspace NONLINEAR CONTROL}
+\fancyfoot[L]{\footnotesize\sffamily\color{muted}GitHub\quad\repoLink}
 \fancyfoot[R]{\small\sffamily\bfseries\color{ink}\thepage}
 \renewcommand{\headrule}{\hbox to\headwidth{\color{grid}\leaders\hrule height .4pt\hfill}}
 \setlength{\parindent}{0pt}
@@ -68,12 +123,13 @@
 {\color{jade}\sffamily\bfseries\small NONLINEAR CONTROL \quad / \quad SUM OF SQUARES \hfill 自学讲义}
 \par\vspace{7pt}{\color{jade}\hrule height 1.4pt}
 \vspace{31pt}
+\noindent\makebox[0pt][l]{\makebox[\linewidth][r]{\raisebox{-70pt}[0pt][0pt]{\href{\repoURL}{\XeTeXLinkBox{\repoQR}}}}}%
 {\sffamily\bfseries\fontsize{31}{41}\selectfont\color{ink}平方和优化与非线性控制\par}
 \vspace{6pt}
 {\sffamily\fontsize{17}{24}\selectfont\color{muted}从 Gram 矩阵到小车倒立摆\par}
 \vspace{4pt}
 {\sffamily\bfseries\fontsize{13}{18}\selectfont\color{jade}作者：GPT Astra\par}
-{\small\sffamily\color{muted}配套代码与动画\quad\href{https://github.com/sunwenxin/SOS-Control-Lab}{github.com/sunwenxin/SOS-Control-Lab}\par}
+{\sffamily\bfseries\fontsize{13}{18}\selectfont\color{ink}GitHub\quad\repoLink\hfill{\small\color{muted}扫码获取代码与动画}\par}
 \vspace{12pt}
 \includegraphics[width=\linewidth]{figures/cover.pdf}
 \par\smallskip
@@ -864,7 +920,7 @@ Gram 表示启发我们把单项式向量替换为特征映射 $\phi_\theta$。�
 
 
 \topic{09 \quad 自测}{repro}{怎样复现并检查数值解}
-\href{https://github.com/sunwenxin/SOS-Control-Lab}{\textbf{GitHub 仓库}\quad\texttt{https://github.com/sunwenxin/SOS-Control-Lab}}\par
+\href{\repoURL}{\textbf{GitHub 仓库}\quad\texttt{\repoURL}}\par
 \sub{只阅读讲义或运行交互实验}
 在工程根目录用 XeLaTeX 连续编译两遍 \file{main.tex}。所有插图都已保存为矢量 PDF，编译时不依赖 Python。在 \file{experiments/SOSLab/} 下双击 \file{SOSLab.html} 即可离线操作案例一至四。页面切换预先求解的参数并重新积分。
 \sub{重算五个案例}
