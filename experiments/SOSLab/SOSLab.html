@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SOS 控制实验室 · 四个反馈设计实验</title>
+<style>
+:root{--bg:#f4f5f1;--ink:#162e39;--dim:#546b75;--green:#00796d;--orange:#be5929;--line:#dce3df;--paper:#fff;--blue:#4858a0}
+*{box-sizing:border-box}body{background:var(--bg);color:var(--ink);font:15px/1.6 "Segoe UI","Microsoft YaHei",system-ui,sans-serif;margin:0}main{max-width:1320px;margin:auto;padding:28px 32px}
+header,nav,.row,.boxhead,.leg,.bar{display:flex;align-items:center;justify-content:space-between;gap:12px}h1,h2,h3,p{margin:0}h1{font-size:26px;letter-spacing:1px}h2{font-size:21px}h3{font-size:15px}.small,small{color:var(--dim);font-size:13px}.mono,output,.number{font-family:Consolas,"SFMono-Regular",monospace;font-variant-numeric:tabular-nums}
+header small{letter-spacing:1.5px;font-size:11px;color:var(--green);font-weight:700}.brand{display:flex;align-items:center;gap:13px}.logo{background:#103f40;border-radius:14px;width:48px;height:48px;display:grid;place-items:center}.logo svg{width:40px}
+button,select{font:inherit;cursor:pointer;border:1px solid var(--line);border-radius:8px;color:var(--ink);padding:7px 14px;background:white}button:hover,select:hover{border-color:var(--green)}select{max-width:100%}
+button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--green);outline-offset:3px}nav{margin:22px 0 20px;background:#e5eae6;border-radius:12px;padding:5px;gap:4px}
+nav button{background:none;text-align:left;flex:1;border:0;border-radius:9px;font-weight:600;padding:11px 15px}nav button.active{background:#153c42;color:white}nav button b{font:14px Consolas,monospace;opacity:.72;margin-right:12px}nav button:hover:not(.active){background:#fff8}
+.info{margin:0 0 18px;display:flex;align-items:center;gap:18px;flex-wrap:wrap}.info p{color:var(--dim);font-size:14px}.layout{display:grid;grid-template-columns:268px minmax(0,1fr);gap:16px;align-items:start}
+.panel,details{border-radius:14px;border:1px solid var(--line);background:var(--paper);padding:18px 20px;min-width:0}
+.controls{display:flex;flex-direction:column;gap:14px}.controls label{display:block;font-size:14px}.controls .row{gap:5px}.controls select{width:100%;margin-top:6px;font-size:14px}.controls hr{border:none;border-top:1px solid var(--line);margin:0;width:100%}
+output{color:var(--green);font-weight:bold;font-size:15px}input[type=range]{width:100%;margin:9px 0 0;accent-color:var(--green);cursor:pointer}input[type=checkbox]{accent-color:var(--green);width:16px;height:16px;vertical-align:middle;margin:0 6px 2px 0}
+#tip{font-size:13px;color:#355459;background:#eef6f2;border-radius:9px;padding:12px}#model{font-family:Cambria,"Times New Roman",serif;font-size:18px;line-height:1.48}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:14px}.metric{padding:12px 17px}.metric small{display:block}.number{font-size:23px;font-weight:600;letter-spacing:-.5px}.metric:first-child .number{color:var(--green)}
+.graphs{display:grid;grid-template-columns:1.27fr 1fr;gap:14px;align-items:stretch}.twos{display:grid;gap:14px;grid-template-rows:1fr 1fr}.plot{padding:13px 14px;display:flex;flex-direction:column;justify-content:space-between;gap:4px}.boxhead{padding:0 3px;flex-wrap:wrap;gap:4px}.plot svg{width:100%;display:block;overflow:visible}.plot .splot{margin:auto 0}.splot svg{max-height:170px}
+#focus{display:grid;place-items:center;flex-grow:1}#focus svg{max-height:395px}#focus.drag svg{cursor:crosshair;touch-action:none}
+.leg{font-size:12px;justify-content:center;flex-wrap:wrap;color:var(--dim);gap:6px 14px;min-height:22px}.leg span{display:inline-flex;align-items:center;gap:6px}.stroke{width:20px;border-top:3px solid var(--green)}
+#notice{font-size:13px;color:var(--green);font-weight:600}#notice.warn{color:var(--orange)}
+.bar{margin-top:12px;gap:14px;padding:10px 16px}.bar input[type=range]{margin:0;flex:1;min-width:50px}.bar button{border-color:transparent;background:var(--green);color:white;font-size:13px;white-space:nowrap;min-width:82px}.bar output{font-size:13px;min-width:57px}.eqs{margin-top:14px;padding:14px 18px;display:grid;gap:4px}.eq{font:17px/1.55 Cambria,Georgia,serif;overflow-wrap:anywhere}.eq b{color:var(--green);margin-right:7px}.eqs p{padding-top:6px;border-top:1px solid var(--line);margin-top:4px}
+details{margin-top:16px}summary{font-size:15px;font-weight:600;cursor:pointer}details p{margin:10px 0}details .eq{background:#f4f7f5;border-radius:6px;padding:10px 14px}footer{font-size:12px;color:var(--dim);margin:20px 0}
+@media(max-width:1100px){.layout{grid-template-columns:225px minmax(0,1fr)}.controls{padding:15px}.graphs{grid-template-columns:1fr 1fr}.metric{padding:10px 12px}main{padding:22px 20px}.info{gap:3px 14px}.boxhead small{font-size:12px}}
+@media(max-width:870px){.layout{grid-template-columns:1fr}.controls{display:grid;grid-template-columns:1fr 1fr;gap:10px 20px}.controls hr{display:none}#tip{grid-column:1/-1}.graphs{grid-template-columns:1fr 1fr}nav button{padding:9px;font-size:14px}nav button b{margin-right:5px}}
+@media(max-width:620px){main{padding:14px 12px}nav{display:grid;grid-template-columns:1fr 1fr;margin:16px 0}nav button{text-align:center}.graphs{grid-template-columns:1fr}.number{font-size:18px}.metric{padding:9px 7px}.metric small{font-size:11px}.cards{gap:6px}h1{font-size:21px}header button{padding:5px 9px;font-size:13px}.eq{font-size:16px}h2{font-size:18px}.controls{gap:12px}#model{font-size:16px}.controls label{font-size:13px}.bar{gap:8px;padding:9px 11px}header small{letter-spacing:.3px}.logo{display:none}#model{grid-column:1/-1}.small{font-size:12px}}
+</style></head>
+<body><main>
+<header><div class="brand"><div class="logo"><svg viewBox="0 0 44 44" aria-hidden="true"><g fill="none" stroke="#93e6c8" stroke-width="1.6" transform="rotate(-42 22 22)"><ellipse cx="22" cy="22" rx="20" ry="10"/><ellipse cx="22" cy="22" rx="13" ry="6"/></g><circle cx="22" cy="22" r="2.6" fill="#fff"/></svg></div><div><small>NONLINEAR CONTROL &nbsp; / &nbsp; SOS</small><h1>SOS 控制实验室</h1></div></div><button id="reset">重置本例</button></header>
+<nav id="nav" aria-label="选择实验"></nav><div class="info"><h2 id="title"></h2><p id="subtitle"></p></div>
+<div class="layout"><aside class="panel controls" id="ctrl"></aside>
+<div>
+<div class="cards" id="metrics"></div>
+<div class="graphs">
+<div class="panel plot">
+<div class="boxhead"><h3 id="ft"></h3><small id="hint"></small></div>
+<div id="focus"></div><div class="leg" id="legend"></div>
+</div>
+<div class="twos">
+<div class="panel plot"><div class="boxhead"><h3 id="at"></h3><small id="ac"></small></div><div class="splot" id="a"></div></div>
+<div class="panel plot"><div class="boxhead"><h3 id="bt"></h3><small id="bc"></small></div><div class="splot" id="b"></div></div>
+</div>
+</div>
+<div class="bar panel"><button id="go">▶ 回放</button><input id="tm" type="range" aria-label="仿真时间" min="0" max="1000" value="1000"><output id="time"></output></div>
+<div class="panel eqs"><div class="row"><h3>反馈律与稳定性证书</h3><span id="notice"></span></div><div id="laws"></div><p class="small" id="desc"></p></div>
+</div></div>
+<details><summary>展开推导与数值复核</summary><div id="proof"></div></details>
+<footer>离线实验 · CVXPY / CLARABEL 预先求解各档参数，切换后本地重新积分。图中系数四舍五入，仿真使用完整数值。SDP 采用浮点计算，轨迹只展示选定初值。所有时间和状态均已无量纲化。</footer>
+</main>
+<script>
+const data=[[{"a":2.0,"rate":0.4,"price":0.1,"k":[1.41,1.8],"b":0.1,"k_sdp":[1.410000006509449,1.7999999376482658],"status":"optimal","min_eig":2.715588968971172e-10,"objective":1.5899999999999999,"gap":2.7427571325233657e-10},{"a":2.0,"rate":0.4,"price":0.2,"k":[1.44,1.6],"b":0.2,"k_sdp":[1.4400000239079165,1.5999998818610286],"status":"optimal","min_eig":2.6934489361085667e-10,"objective":1.76,"gap":2.8012214770001265e-10},{"a":2.0,"rate":0.4,"price":0.3,"k":[1.49,1.4],"b":0.3,"k_sdp":[1.4900001871349935,1.3999993770789294],"status":"optimal","min_eig":2.3722498965206285e-10,"objective":1.91,"gap":2.586724168196497e-10},{"a":2.0,"rate":0.4,"price":0.4,"k":[1.56,1.2],"b":0.4,"k_sdp":[1.5600023044492994,1.199994239288706],"status":"optimal","min_eig":1.349009237650023e-10,"objective":2.04,"gap":1.6478196585012483e-10},{"a":2.0,"rate":0.4,"price":0.5,"k":[1.65,1.0],"b":0.5,"k_sdp":[1.6499993201507432,1.000001359722553],"status":"optimal","min_eig":9.24602061580515e-12,"objective":2.15,"gap":1.2019718553801795e-11},{"a":2.0,"rate":0.4,"price":0.6,"k":[1.7599999999999998,0.8],"b":0.6,"k_sdp":[1.759965968843703,0.8000567192555952],"status":"optimal","min_eig":-2.994253733845653e-10,"objective":2.2399999999999998,"gap":3.9706060661615084e-10},{"a":2.0,"rate":0.4,"price":0.7,"k":[1.89,0.6000000000000001],"b":0.7,"k_sdp":[1.8899635998054223,0.6000519998682752],"status":"optimal","min_eig":-6.461779999966666e-10,"objective":2.31,"gap":2.86785262204603e-10},{"a":2.0,"rate":0.4,"price":0.8,"k":[2.04,0.3999999999999999],"b":0.8,"k_sdp":[2.040000865919819,0.3999989179693764],"status":"optimal","min_eig":1.7989459921707862e-10,"objective":2.36,"gap":2.9532021272871134e-10},{"a":2.0,"rate":0.4,"price":0.9,"k":[2.21,0.19999999999999996],"b":0.9,"k_sdp":[2.2099959053179954,0.2000045505569938],"status":"optimal","min_eig":4.497871519681951e-10,"objective":2.39,"gap":8.192895251113441e-10},{"a":2.0,"rate":0.4,"price":1.0,"k":[2.4,0.0],"b":1.0,"k_sdp":[2.3999485320680756,5.14718995323204e-05],"status":"optimal","min_eig":1.6526769952562859e-09,"objective":2.4,"gap":3.9676080199058106e-09},{"a":2.0,"rate":0.4,"price":1.1,"k":[2.4,0.0],"b":1.0,"k_sdp":[2.399999995283945,3.8584731226649175e-09],"status":"optimal","min_eig":-4.2879105821569397e-10,"objective":2.4,"gap":4.717346513416487e-10},{"a":2.0,"rate":0.4,"price":1.2,"k":[2.4,0.0],"b":1.0,"k_sdp":[2.3999999901884457,7.849507822185245e-09],"status":"optimal","min_eig":-9.810232626250581e-10,"objective":2.4,"gap":3.921449831523205e-10},{"a":2.0,"rate":0.4,"price":1.3,"k":[2.4,0.0],"b":1.0,"k_sdp":[2.399999999757677,9.692261463409149e-11],"status":"optimal","min_eig":-7.270029023231928e-11,"objective":2.4,"gap":1.163238394497057e-10},{"a":2.0,"rate":0.4,"price":1.4,"k":[2.4,0.0],"b":1.0,"k_sdp":[2.39999999975965,1.1900833494465907e-10],"status":"optimal","min_eig":-6.067085722705201e-11,"objective":2.4,"gap":7.37383487603438e-11}],[{"alpha":0.15,"damping":1.0,"k":[5.3725731300555175,2.912478573389941,5.634115237198982,2.858487330119235],"P":[[7.879050236208742,3.9974626583351234],[3.9974626583351243,2.465777344022717]],"X":[[0.7150754301797411,-1.1592641715869805],[-1.1592641715869805,2.2849245698207086]],"Y0":[[-0.4654629815008461,-0.42656231251076265]],"Y2":[[-0.7150754301797411,-3.3577585156763234e-11]],"d":1.159264171620558,"Q0":[[2.1040057141200386,-2.186757767023509],[-2.186757767023509,2.486175597249274]],"lambdaX":0.10000000005982501,"lambda0":0.10000000003273146,"status":"optimal","objective":0.9099440644489283},{"alpha":0.25,"damping":1.0,"k":[5.425796870414444,3.022216245139756,5.769488033815008,3.003023784364288],"P":[[7.791397969635966,4.055429750283123],[4.055429750283123,2.5534296154166864]],"X":[[0.7404945885534042,-1.1760746277132381],[-1.1760746277132381,2.2595054114463653]],"Y0":[[-0.4634213757602526,-0.447571926034075]],"Y2":[[-0.7404945885534042,-8.283596031333218e-12]],"d":1.1760746277215217,"Q0":[[1.9819019611497741,-1.948541310382898],[-1.948541310382898,2.1175404017714436]],"lambdaX":0.1000000000115564,"lambda0":0.10000000013434795,"status":"optimal","objective":0.9634122361622521},{"alpha":0.35,"damping":1.0,"k":[5.463942398078117,3.131545257635227,5.910097369368259,3.159450623142894],"P":[[7.697135231477644,4.114774627831561],[4.114774627831561,2.647692353943614]],"X":[[0.7678307827019782,-1.1932846421618035],[-1.1932846421618035,2.232169217298089]],"Y0":[[-0.45855830598410124,-0.47010037738581345]],"Y2":[[-0.7678307827019782,-4.813704990169754e-12]],"d":1.1932846421666172,"Q0":[[1.8490877364322222,-1.7061424445027038],[-1.7061424445027038,1.7642515869865716]],"lambdaX":0.10000000000786557,"lambda0":0.10000000005930099,"status":"optimal","objective":1.0208341956700253},{"alpha":0.5,"damping":1.0,"k":[5.483224422106828,3.291894309090918,6.133484751878024,3.422645408624111],"P":[[7.539673183929387,4.207335446231241],[4.20733544623124,2.805154401659941]],"X":[[0.8134947765299471,-1.2201272794798992],[-1.2201272794798992,2.1865052234700526]],"Y0":[[-0.4440443782388781,-0.5075124050156858]],"Y2":[[-0.8134947765299471,-2.0330404026935867e-12]],"d":1.2201272794819322,"Q0":[[1.6267597824298514,-1.3358283422812225],[-1.3358283422812225,1.2687741455211174]],"lambdaX":0.10000000000618303,"lambda0":0.10000000003103571,"status":"optimal","objective":1.116518002531866},{"alpha":0.65,"damping":1.0,"k":[5.4347994892517395,3.4395692246930034,6.376357462624213,3.73248404163063],"P":[[7.355628135234366,4.305712907660681],[4.305712907660681,2.989199439845693]],"X":[[0.8668678384876559,-1.2486567445646553],[-1.2486567445646553,2.1331321615123677]],"Y0":[[-0.4164115750515306,-0.5508566973300767]],"Y2":[[-0.8668678384876559,-7.306844018728498e-11]],"d":1.2486567446377237,"Q0":[[1.3703852990953578,-0.9603346570144411],[-0.9603346570144411,0.8259550738233861]],"lambdaX":0.10000000011140087,"lambda0":0.10000000006305065,"status":"optimal","objective":1.228301550234557},{"alpha":0.8,"damping":1.0,"k":[5.27026435451117,3.5517322174072214,6.644733305347992,4.11029695453819],"P":[[7.132258417341028,4.411870078819115],[4.411870078819114,3.212569162764089]],"X":[[0.9316450577511128,-1.279442323612217],[-1.279442323612217,2.068354942248909]],"Y0":[[-0.36577921783432316,-0.6032436136324899]],"Y2":[[-0.9316450577511128,-5.1780579823912376e-11]],"d":1.2794423236639976,"Q0":[[1.0682525548226534,-0.5871130643861511],[-0.5871130643861511,0.4560039668911595]],"lambdaX":0.10000000006109044,"lambda0":0.1000000000728467,"status":"optimal","objective":1.3656598072199482},{"alpha":1.0,"damping":1.0,"k":[4.636502380628214,3.500237692964063,7.0465622839874555,4.77433411131559],"P":[[6.739377028603992,4.566203538646372],[4.566203538646372,3.605450550224508]],"X":[[1.0455806603125222,-1.324199027154028],[-1.324199027154028,1.9544193396922398]],"Y0":[[-0.21282587284695836,-0.7012802988234953]],"Y2":[[-1.0455806603125222,-7.10984604523901e-11]],"d":1.3241990272251265,"Q0":[[0.5572367336830117,-0.13877607284974758],[-0.13877607284974758,0.1421199725705673]],"lambdaX":0.10000000007386611,"lambda0":0.10000000057150689,"status":"optimal","objective":1.6303278268906103},{"alpha":1.2,"damping":1.0,"k":[3.4536465153025713,2.9172413793965464,7.115367413600224,4.9048015965000795],"P":[[6.661747451224746,4.592109955101009],[4.592109955101009,3.6830801349715503]],"X":[[1.0680932391428448,-1.3317118869806581],[-1.3317118869806581,1.9319067608571574]],"Y0":[[0.19610852875031032,-1.0365762260506854]],"Y2":[[-1.0680932391428448,-1.52424739496837e-11]],"d":1.3317118869959006,"Q0":[[0.10000000001848885,3.2667202276570606e-12],[3.2667202276570606e-12,0.1000000000055099]],"lambdaX":0.10000000000010623,"lambda0":0.10000000000473407,"status":"optimal","objective":2.2537719949647474}],[{"c0":0.25,"budget":8.0,"initial":[1.5,0.25,0.5],"hist":[{"i":1,"k":[2.2211764705882353,0.5552941176470588,1.9411764705882353,0.23529411764705882],"V":[1.3800242424242424,0.28606060606060607,0.5042424242424243],"tK":0.23529411764705882,"t":0.23529411764705882,"cost":4.952941176470588,"statuses":["optimal","optimal"],"err":3.5992986369137725e-11},{"i":2,"k":[2.107363642508661,0.6028337207661139,1.9322021238019833,0.2666663045057794],"V":[1.2954436008194612,0.31199309499770206,0.5077000847381705],"tK":0.2666663045057794,"t":0.2666663045057794,"cost":4.909065791582537,"statuses":["optimal","optimal"],"err":3.478090038200321e-11},{"i":3,"k":[2.0314702208885986,0.6338046816106995,1.9253289364290906,0.2886962387674439],"V":[1.2401142436479973,0.3291929340584355,0.5101828491602901],"tK":0.2886962387674439,"t":0.2886962387674439,"cost":4.879300077695833,"statuses":["optimal","optimal"],"err":2.9118485400658756e-11},{"i":4,"k":[1.9836444078716644,0.6530017227558812,1.9206019205901128,0.30305564733888996],"V":[1.2056639973299172,0.3399984743091602,0.5118201891580552],"tK":0.30305564733888996,"t":0.30305564733888996,"cost":4.860303698556548,"statuses":["optimal","optimal"],"err":3.636529966044577e-11},{"i":5,"k":[1.9545633121170813,0.6645485440604665,1.9175702135759536,0.3119724726873545],"V":[1.184867665139612,0.34655760678572106,0.5128433235467534],"tK":0.3119724726873545,"t":0.3119724726873545,"cost":4.8486545424408565,"statuses":["optimal","optimal"],"err":2.5729141039931847e-11},{"i":6,"k":[1.9372603221257645,0.6713723009568399,1.9157081114116898,0.31734561160510766],"V":[1.1725470883126705,0.35045646931155083,0.5134619670031653],"tK":0.31734561160510766,"t":0.31734561160510766,"cost":4.841686346099402,"statuses":["optimal","optimal"],"err":7.885470054702637e-12},{"i":7,"k":[1.9270974741835238,0.6753637768215651,1.9145937680591036,0.32052530280834085],"V":[1.1653288100689796,0.3527452079331727,0.5138287663230375],"tK":0.32052530280834085,"t":0.32052530280834085,"cost":4.837580321872534,"statuses":["optimal","optimal"],"err":2.326583370404478e-12},{"i":8,"k":[1.9211735243804453,0.6776847543332865,1.9139370885717055,0.32238692834606475],"V":[1.1611274021740416,0.35407890801625846,0.5140437500595979],"tK":0.32238692834606475,"t":0.32238692834606475,"cost":4.835182295631502,"statuses":["optimal","optimal"],"err":4.5216719257723526e-11},{"i":9,"k":[1.917735690322056,0.6790297590930393,1.9135535769926126,0.3234700529558912],"V":[1.1586912712254125,0.3548527552388781,0.5141689082606382],"tK":0.3234700529558912,"t":0.3234700529558912,"cost":4.8337890793636,"statuses":["optimal","optimal"],"err":5.342876141511965e-11},{"i":10,"k":[1.9157457368757707,0.6798076530675021,1.9133307695395165,0.3240979400155423],"V":[1.1572818332614305,0.3553006431977845,0.5142414880430578],"tK":0.32409794001554226,"t":0.3240979400155423,"cost":4.832982099498332,"statuses":["optimal","optimal"],"err":1.0803968830686017e-10},{"i":11,"k":[1.9145955848634781,0.6802570427656323,1.913201718032017,0.32446115778609763],"V":[1.1564674376173232,0.3555594981721882,0.5142834822354045],"tK":0.3244611577860976,"t":0.32446115778609763,"cost":4.832515503447225,"statuses":["optimal","optimal"],"err":1.1529582844005404e-10},{"i":12,"k":[1.9139313917111154,0.6805164851728019,1.9131271016510758,0.3246710140304812],"V":[1.1559972148298592,0.35570897750886465,0.5143077480393122],"tK":0.3246710140304812,"t":0.3246710140304812,"cost":4.832245992565475,"statuses":["optimal","optimal"],"err":9.663853051122828e-11}],"tstar":1.3542486889354093,"cstar":1.6457513110645907},{"c0":1.0,"budget":8.0,"initial":[3.0,1.0,0.8],"hist":[{"i":1,"k":[1.9,1.9,1.8,0.8],"V":[2.9055555555555554,1.0555555555555556,0.8222222222222223],"tK":0.8,"t":0.8,"cost":6.3999999999999995,"statuses":["optimal","optimal"],"err":2.2248425324278287e-11},{"i":2,"k":[1.8125801240182782,1.9132790197970706,1.7778102189781024,0.821021897810219],"V":[2.8716506415113088,1.0761998099531886,0.8306969146844332],"tK":0.821021897810219,"t":0.821021897810219,"cost":6.32469126060367,"statuses":["optimal","optimal"],"err":4.6753378946107205e-11},{"i":3,"k":[1.781878213723809,1.9176569949692908,1.769803163158953,0.828462017893029],"V":[2.8597411235124763,1.0835425288462197,0.833738496539904],"tK":0.828462017893029,"t":0.828462017893029,"cost":6.297800389745082,"statuses":["optimal","optimal"],"err":6.477685055017446e-11},{"i":4,"k":[1.7711783851947083,1.9191471065316381,1.766986012012898,0.8310619630461326],"V":[2.855589688662273,1.0861133554449607,0.8348067546398045],"tK":0.8310619630461326,"t":0.8310619630461326,"cost":6.2883734667853775,"statuses":["optimal","optimal"],"err":4.0110137433657655e-12},{"i":5,"k":[1.767458929263659,1.9196607482737102,1.7660034721701519,0.831966601441214],"V":[2.854146439529056,1.0870084790460444,0.8351791111099363],"tK":0.831966601441214,"t":0.831966601441214,"cost":6.2850897511487345,"statuses":["optimal","optimal"],"err":1.3866208181667616e-10},{"i":6,"k":[1.766167104295749,1.9198386177816789,1.765661827968214,0.8322808990833426],"V":[2.853645159234036,1.0873195463430727,0.8353085587947593],"tK":0.8322808990833426,"t":0.8322808990833426,"cost":6.283948449128984,"statuses":["optimal","optimal"],"err":1.7432899568348148e-10},{"i":7,"k":[1.765718568203388,1.9199003125484477,1.7655431578707819,0.832390039122102],"V":[2.8534711069569054,1.08742757376932,0.8353535192715393],"tK":0.832390039122102,"t":0.832390039122102,"cost":6.28355207774472,"statuses":["optimal","optimal"],"err":8.282841079676473e-11},{"i":8,"k":[1.7655628476645187,1.9199217237730788,1.7655019528582754,0.8324279313123505],"V":[2.853410680088689,1.0874650807747928,0.8353691302110271],"tK":0.8324279313123505,"t":0.8324279313123505,"cost":6.283414455608224,"statuses":["optimal","optimal"],"err":2.0315749083010815e-11},{"i":9,"k":[1.7655087873317423,1.9199291560243206,1.7654876473338288,0.8324410862399885],"V":[2.8533897021140735,1.0874781021117443,0.8353745499589651],"tK":0.8324410862399885,"t":0.8324410862399885,"cost":6.28336667692988,"statuses":["optimal","optimal"],"err":5.254041646196583e-11},{"i":10,"k":[1.7654900198463075,1.9199317360796884,1.7654826809713045,0.8324456531020838],"V":[2.8533824194352895,1.0874826226125376,0.8353764314945826],"tK":0.8324456531020838,"t":0.8324456531020838,"cost":6.283350089999384,"statuses":["optimal","optimal"],"err":1.878774913421921e-11},{"i":11,"k":[1.7654835045890225,1.9199326317496446,1.7654809568555432,0.8324472385212209],"V":[2.8533798912044954,1.0874841919389444,0.8353770846852995],"tK":0.8324472385212209,"t":0.8324472385212209,"cost":6.283344331715431,"statuses":["optimal","optimal"],"err":2.5765389821685858e-11},{"i":12,"k":[1.7654812427775763,1.919932942685336,1.7654803583169971,0.8324477889094933],"V":[2.8533790135136448,1.0874847367407565,0.8353773114448312],"tK":0.8324477889094933,"t":0.8324477889094933,"cost":6.283342332689403,"statuses":["optimal","optimal"],"err":1.2298762008811082e-10}],"tstar":1.3542486889354093,"cstar":1.6457513110645907},{"c0":1.6,"budget":8.0,"initial":[6.0,1.6,1.6],"hist":[{"i":1,"k":[1.863905325443786,2.9822485207100597,1.8284023668639053,1.3254437869822489],"V":[5.728155339805827,1.631067961165049,1.4951456310679618],"tK":1.2000000000000004,"t":1.3254437869822489,"cost":8.0,"statuses":["optimal","optimal"],"err":1.814275396583298e-10},{"i":2,"k":[1.8281267089881013,2.9817989039805934,1.8169340509360599,1.332474956866583],"V":[5.721603552134544,1.6411156488835745,1.5018397771976377],"tK":1.332474956866583,"t":1.332474956866583,"cost":7.959334620771337,"statuses":["optimal","optimal"],"err":1.8239187937751922e-10},{"i":3,"k":[1.8168223851188103,2.98161564746046,1.8132866595835209,1.3346974640707647],"V":[5.7195396814689285,1.6443156583666054,1.5039752994686395],"tK":1.3346974640707647,"t":1.3346974640707647,"cost":7.946422156233556,"statuses":["optimal","optimal"],"err":5.864093655105762e-10},{"i":4,"k":[1.813248906098932,2.9815535688145913,1.8121312508936709,1.3354001324933213],"V":[5.718887876414685,1.645329811151487,1.504652449350289],"tK":1.3354001324933213,"t":1.3354001324933213,"cost":7.942333858300516,"statuses":["optimal","optimal"],"err":1.0150480456161404e-10},{"i":5,"k":[1.8121190689792734,2.981533525547676,1.81176570064657,1.335622306944075],"V":[5.718681855101297,1.6456507176858728,1.504866754313174],"tK":1.335622306944075,"t":1.335622306944075,"cost":7.941040602117594,"statuses":["optimal","optimal"],"err":5.273030900809772e-10},{"i":6,"k":[1.8117618243094364,2.9815271464506896,1.8116500926912322,1.3356925575471315],"V":[5.718616719129057,1.6457522114668337,1.5049345365571074],"tK":1.3356925575471315,"t":1.3356925575471315,"cost":7.94063162099849,"statuses":["optimal","optimal"],"err":1.718081232837676e-10},{"i":7,"k":[1.811648864552705,2.981525125238992,1.8116135353671985,1.3357147706869825],"V":[5.718596123935796,1.6457843061073523,1.5049559711998075],"tK":1.3357147706869825,"t":1.3357147706869825,"cost":7.940502295845878,"statuses":["optimal","optimal"],"err":3.1402147548931225e-10},{"i":8,"k":[1.8116131467858527,2.981524485717911,1.8116019757349213,1.3357217944702535],"V":[5.718589611817148,1.6457944546612573,1.504962749022124],"tK":1.3357217944702535,"t":1.3357217944702535,"cost":7.940461402708938,"statuses":["optimal","optimal"],"err":1.0228662361555507e-10},{"i":9,"k":[1.8116018528411342,2.9815242834599998,1.8115983205593142,1.3357240153889087],"V":[5.718587552693802,1.6457976636561915,1.5049648921879235],"tK":1.3357240153889087,"t":1.3357240153889087,"cost":7.940448472249357,"statuses":["optimal","optimal"],"err":1.3986811708832647e-11},{"i":10,"k":[1.8115982816978708,2.981524219501927,1.8115971647910392,1.3357247176430807],"V":[5.718586901599991,1.6457986783423977,1.5049655698586468],"tK":1.3357247176430807,"t":1.3357247176430807,"cost":7.940444383633919,"statuses":["optimal","optimal"],"err":1.7879631108996819e-10},{"i":11,"k":[1.8115971525028107,2.9815241992779766,1.8115967993370115,1.335724939695773],"V":[5.7185866957242695,1.6457989991863105,1.5049657841382549],"tK":1.335724939695773,"t":1.335724939695773,"cost":7.940443090813572,"statuses":["optimal","optimal"],"err":3.1481439677349954e-10},{"i":12,"k":[1.8115967954514498,2.9815241928831235,1.8115966837804616,1.3357250099088123],"V":[5.718586630626392,1.645799100637148,1.504965851893465],"tK":1.3357250099088123,"t":1.3357250099088123,"cost":7.940442682023847,"statuses":["optimal","optimal"],"err":1.0268186301232163e-10}],"tstar":1.3542486889354093,"cstar":1.6457513110645907}],[[{"R":0.6,"rate":0.35,"linear":false,"k":[2.0826362158319798,1.4271579403842016,0.008092985597631571,-0.7866647147503837],"h":[0.6554782754477784,1.4271579403842016,0.28611277212528546,-0.2831992973101381],"U":0.9282584435262656,"min_eigs":[-2.781326627343539e-10,0.025554921747706974,-1.5432516028979215e-10,0.22281703706103093],"residuals":[1.9984014443252818e-15,1.2351231148954867e-14],"status":"optimal"},{"R":0.6,"rate":0.35,"linear":true,"k":[2.025719111842137,1.4262246639246883,0.0,0.0],"h":[0.5994944479174488,1.4262246639246883,0.0,0.0],"U":0.928258442213908,"min_eigs":[-8.236660765912961e-10,0.0100748905267505,-5.783526958689598e-10,0.2301401158209888],"residuals":[1.117446072831234e-16,2.220446049250313e-16],"status":"optimal"}],[{"R":1.0,"rate":0.35,"linear":false,"k":[2.1236306109330245,1.440217226931258,0.2519401119224999,-0.14072520200896835],"h":[0.6834133840017667,1.440217226931258,0.3926653139314682,-0.14072520200896835],"U":1.6085169766144927,"min_eigs":[-3.968933742692857e-10,0.04725030261235432,1.0970511131469518e-10,0.38306840243963114],"residuals":[1.6930901125533637e-15,1.4432899320127035e-15],"status":"optimal"},{"R":1.0,"rate":0.35,"linear":true,"k":[2.2196491386735704,1.35982459054376,0.0,0.0],"h":[0.8598245481298104,1.35982459054376,0.0,0.0],"U":1.6088570964988134,"min_eigs":[-1.7890138155565242e-09,0.002241070943097896,-1.5626949040337124e-09,0.38641738636900463],"residuals":[3.0531133177191805e-16,3.3306690738754696e-16],"status":"optimal"}],[{"R":1.4,"rate":0.35,"linear":false,"k":[2.2164402800548935,1.7426350762698108,0.5040536824476473,0.03219983940952603],"h":[0.4738052037850828,1.7426350762698108,0.9248335323547175,0.06311168524267101],"U":2.6921790877550236,"min_eigs":[-4.144280358204513e-11,0.1974050418525184,1.886327552491629e-11,0.7561543835518267],"residuals":[4.440892098500626e-16,8.881784197001252e-16],"status":"optimal"},{"R":1.4,"rate":0.35,"linear":true,"k":[2.751570992507417,1.3980642580179978,0.0,0.0],"h":[1.3535067344894194,1.3980642580179978,0.0,0.0],"U":2.7242734239185413,"min_eigs":[-1.738234370241589e-09,1.2841713130373744e-08,-3.1252640226176603e-09,0.6433479742634576],"residuals":[3.3306690738754696e-16,8.881784197001252e-16],"status":"optimal"}],[{"R":1.8,"rate":0.35,"linear":false,"k":[2.9605376521462348,2.3033739599351377,0.4439527981499586,-0.0181839800002198],"h":[0.657163692211097,2.3033739599351377,1.497323161206578,-0.05891609520071215],"U":4.80859188181638,"min_eigs":[-1.506964483755091e-09,0.5639980911570756,-1.4481734977866978e-09,1.4325599414164956],"residuals":[7.771561172376096e-16,1.7763568394002505e-15],"status":"optimal"},{"R":1.8,"rate":0.35,"linear":true,"k":[3.863126612983841,1.791601965774325,0.0,0.0],"h":[2.071524647209516,1.791601965774325,0.0,0.0],"U":4.929848707783064,"min_eigs":[-2.324534032438226e-09,4.533022013308852e-09,-3.5429876825334577e-09,1.1913480370480878],"residuals":[2.6645352591003757e-15,9.769962616701378e-15],"status":"optimal"}],[{"R":2.2,"rate":0.35,"linear":false,"k":[3.853026293586911,3.035703979736927,0.5018453523142591,0.00690193416414434],"h":[0.8173223138499839,3.035703979736927,2.395526143846556,0.03340536135445861],"U":8.402107437923789,"min_eigs":[-6.288703863210898e-10,0.5257719936911655,-8.339134383028579e-10,2.532058702154857],"residuals":[1.1102230246251565e-15,1.7763568394002505e-15],"status":"optimal"},{"R":2.2,"rate":0.35,"linear":true,"k":[5.784632951005902,2.8257917945996867,0.0,0.0],"h":[2.9588411564062147,2.8257917945996867,0.0,0.0],"U":9.001156971127338,"min_eigs":[-1.194753686401947e-09,-1.5737439684748722e-09,-3.3605823679394575e-10,2.2209162581135127],"residuals":[8.881784197001252e-16,8.881784197001252e-16],"status":"optimal"}],[{"R":2.6,"rate":0.35,"linear":false,"k":[4.95023971602929,4.055323013603084,0.5564520155160689,0.003659910184678384],"h":[0.8949167024262064,4.055323013603084,3.736874632040201,0.024740992848425878],"U":13.876618998504552,"min_eigs":[-2.5690219159736456e-09,0.5503503932205195,-1.1104050456900438e-09,4.298184049034477],"residuals":[4.996003610813204e-16,1.7763568394002505e-15],"status":"optimal"},{"R":2.6,"rate":0.35,"linear":true,"k":[8.807288065422432,4.808573259494463,0.0,0.0],"h":[3.9987148059279685,4.808573259494463,0.0,0.0],"U":16.260312881687632,"min_eigs":[-7.64960419530254e-10,-4.794307173483503e-10,2.945202970394689e-10,4.058430308738713],"residuals":[8.881784197001252e-16,1.7763568394002505e-15],"status":"optimal"}],[{"R":3.0,"rate":0.35,"linear":false,"k":[6.218461670708884,5.1517393452982265,0.5971583265923475,0.0038746516420778577],"h":[1.0667223254106566,5.1517393452982265,5.339553074552426,0.03487186477870072],"U":21.630081889302538,"min_eigs":[-2.3915014105154764e-09,0.5226143466127292,3.6132034031410853e-09,7.571216531122159],"residuals":[6.505906924303417e-14,3.655409308578328e-14],"status":"optimal"},{"R":3.0,"rate":0.35,"linear":true,"k":[13.276100180704134,8.089948476697442,0.0,0.0],"h":[5.186151704006691,8.089948476697442,0.0,0.0],"U":28.828647610383513,"min_eigs":[-1.6716907921164699e-09,-8.196054945841524e-10,2.2994563740965574e-09,7.178998909743344],"residuals":[8.104628079763643e-13,3.836930773104541e-13],"status":"optimal"}]]];
+const $=id=>document.getElementById(id), put=(id,s)=>$(id).innerHTML=s, G='#00796d',O='#bf5b2c',B='#5966ae',L='#d5dfdd',F='#526973';
+let tab=0,idx=0,params,active,trace,other,T,clock=1,anim=0,focusFrame,smallFrames=[];
+const names=['固定 V','凸化联合设计','交替优化','输入限幅'];
+const tops=[
+['三次反馈值得保留吗？','调高三次项的代价，观察最优反馈如何退化为线性反馈。'],
+['一次 SDP 同时求出反馈和 V','改变衰减率要求，比较完整控制器与删去非线性项后的轨迹。'],
+['相同的预算，不同的初始 V','比较三组初值的下降裕量，观察交替优化在哪里停下。'],
+['执行器要多大才够用？','在同一椭圆内，比较线性与三次反馈所需的输入上界。']
+];
+const tips=[
+'先把初值设为 1.8。橙线删去了三次反馈，仍保留原来的线性增益。试着把代价调到 1.0，看看两条曲线何时重合。',
+'试着把 q₀ 从 1 拉到 2.4。橙线删去 q³ 和 q²v 后，原有的全局证书不再适用。超出积分范围时曲线提前截断。',
+'将 A、B、C 三组初始 V 各试一次。下图三条曲线按 A、B、C 排列，竖线标记所选轮次。裕量 t 越大，保证的负导数下界越强。',
+'先用 R = 1.8、限幅 4.9 比较两种反馈。再把初值拖出椭圆。椭圆以外，收敛与否要另行判断。'];
+const starts=[[3,1.8,0],[3,2.4,0],[0,1.5,.3],[3,1.15,-.2]];
+const fmt=(x,n=3)=>Number(x).toFixed(n).replace(/^-0\.0+$/,m=>m.slice(1));
+const labels=(s,c=G,d=false)=>'<span><i class="stroke" style="border-color:'+c+';border-top-style:'+(d?'dashed':'solid')+'"></i>'+s+'</span>';
+const eq=s=>'<div class="eq">'+s+'</div>';
+const m=(s,x)=>'<div class="panel metric"><small>'+s+'</small><div class="number">'+x+'</div></div>';
+function slider(id,name,min,max,step,val){
+return '<label><span class="row"><span>'+name+'</span><output id="'+id+'o"></output></span><input id="'+id+'" type="range" min="'+min+'" max="'+max+'" step="'+step+'" value="'+val+'"></label>'}
+function select(id,name,opts){return '<label>'+name+'<select id="'+id+'">'+opts.map((s,i)=>'<option value="'+i+'">'+s+'</option>').join('')+'</select></label>'}
+function init(t){
+ stopPlayback();tab=t;clock=1;
+ let [p,q,v]=starts[t];
+ put('nav',names.map((s,i)=>'<button data-tab="'+i+'" class="'+(i===t?'active':'')+'" aria-pressed="'+(i===t)+'"><b>0'+(i+1)+'</b>'+s+'</button>').join(''));
+ put('title',tops[t][0]);put('subtitle',tops[t][1]);
+ let body='<div id="model">'+(t?'q̇ = v<br>v̇ = q + q³ + u':'ẋ = x + 2x³ − x⁵ + u<br>V = x² / 2')+'</div><hr>';
+ if(t===2)body+=select('seed','初始 (a, c, d)',data[2].map((v,i)=>'ABC'[i]+' · '+v.initial.join(', ')))+slider('p','交替轮次',1,12,1,12);
+ else body+=slider('p',['三次项代价 λ','目标衰减率 α','','椭圆半径 R'][t],0,data[t].length-1,1,p);
+ if(t===3)body+=select('law','反馈结构',['三次反馈','线性反馈'])+slider('limit','实际限幅',.5,32,.1,4.9);
+ body+='<hr>'+slider('q',t?'初始位置 q₀':'初始状态 x₀',t===3?-3.5:-3,t===3?3.5:3,.05,q);
+ if(t)body+=slider('v','初始速度 v₀',-4.5,4.5,.05,v);
+ if(t<2)body+='<label><input type="checkbox" id="compare" checked>对照删去非线性项</label>';
+ body+='<div id="tip">'+tips[t]+'</div>';put('ctrl',body);
+ $('ctrl').oninput=()=>{stopPlayback();clock=1;render()};render()
+}
+$('reset').onclick=()=>init(tab);$('nav').onclick=e=>{let b=e.target.closest('button');if(b)init(+b.dataset.tab)};
+const val=id=>+$(id).value;
+function info(){
+ idx=val('p');params=data[tab][tab===2?val('seed'):idx];
+ active=tab===2?params.hist[idx-1]:tab===3?params[val('law')]:params;
+ let x=active,k=x.k,s='',t='',pr='',r='',title='',warn=false;
+ put('qo',fmt(val('q'),2));if(tab)put('vo',fmt(val('v'),2));
+ put('po',[fmt(x.price,1),fmt(x.alpha,2),idx,fmt(x.R,1)][tab]);
+ if(tab===3)put('limito',fmt(val('limit'),1));
+ const poly=(co,terms)=>co.map((w,i)=>Math.abs(w)<1e-7?'':(w<0?' − ':i?' + ':'')+fmt(Math.abs(w))+' '+terms[i]).join('').trim();
+ s+=eq('<b>u</b> = '+poly(k.map(a=>-a),tab?['q','v','q³','q²v']:['x','x³']));
+ if(tab===0){
+  t=m('线性增益 k₁',fmt(k[0]))+m('三次增益 k₃',fmt(k[1]))+m('最小代价',fmt(x.objective));
+  s+=eq('−V̇ − 0.8 V = (x³ − '+fmt(x.b)+' x)²');
+  title='全局指数稳定';r='当 λ ≥ 1，最优三次增益为零。固定衰减要求后，提高 λ 会让优化器更偏向使用线性反馈。';
+  pr='<p>最小化 k₁ + λk₃，要求 k₃ ≥ 0。用基 [x, x³] 匹配系数，得到下列半正定条件。</p>'+eq('Q = [[k₁ − 1.4, (k₃ − 2)/2], [(k₃ − 2)/2, 1]] ⪰ 0')+'<p>由 Schur 补得到 k₁ ≥ 1.4 + (k₃ − 2)²/4。令 b = min(λ, 1)，最优解是 k₁ = 1.4 + b²、k₃ = 2 − 2b。解析值与 SDP 最优目标之差为 '+x.gap.toExponential(2)+'。</p>';
+ }else if(tab===1){
+  let P=x.P;
+  t=m('目标衰减 α',fmt(x.alpha,2))+m('λmin(X)',fmt(x.lambdaX))+m('λmin(Q₀)',fmt(x.lambda0));
+  s+=eq('<b>V</b> = '+poly([P[0][0],2*P[0][1],P[1][1]],['q²','qv','v²'])+'　 V̇ ≤ −'+fmt(2*x.alpha,2)+' V');
+  title='全局指数稳定';r='绿色轨迹使用完整控制器。淡色曲线是经过初值的 V 等值线。提高 α 改变的是保证的衰减速度，实际瞬态还取决于 P 与反馈增益。';
+  pr='<p>记 z = (q, v)ᵀ，A₀ = [[0,1],[1,0]]，B = (0,1)ᵀ。引入 X = P⁻¹ 和 Y(q) = Y₀ + q²Y₂，令 u = Y(q)Pz。固定 tr X = 3 避免整体缩放，令 X ⪰ 0.1 I。</p>'+eq('Q₀ = −He(A₀X + BY₀) − 2αX ⪰ 0.1 I，　Y₂ = −e₁ᵀX − d e₂ᵀ，　d ≥ 1')+'<p>He(M) = M + Mᵀ。目标为 ‖Y₀‖² + ‖Y₂‖²，约束与未知量仿射相关。令 y = Pz，代回可以直接验算</p>'+eq('−V̇ − 2αV = yᵀQ₀y + 2d q² y₂²')+'<p>本档 d = '+fmt(x.d,6)+'，Y₀ = ['+x.Y0[0].map(z=>fmt(z,5)).join(', ')+']。这里约束的是变换后的变量，目标值不能当作真实输入能量。</p>';
+ }else if(tab===2){
+  let [a,c,d]=x.V;
+  t=m('下降裕量 t',fmt(x.t,4))+m('增益和 / 预算',fmt(x.cost,2)+' / 8')+m('结构内最优 t',fmt(params.tstar,4));
+  s+=eq('<b>V</b> = '+poly([a,2*c,1,d],['q²','qv','v²','q⁴']));
+  title='全局渐近稳定';r='本轮保证 −V̇ ≥ '+fmt(2*x.t,4)+' (1 + q²)(q² + v²)。t 是归一化后的导数裕量，不能直接当作指数衰减率。';
+  pr='<p>设 V = aq² + 2cqv + v² + dq⁴，a &gt; c²，d &gt; 0。记 h = k₁ − 1、j = k₃ − 1，系数按 q、v、q³、q²v 的顺序取负反馈。</p>'+eq('−V̇/2 = zᵀQ₂z + q² zᵀQ₄z，　Q₂ ⪰ tI，　Q₄ ⪰ tI')+eq('Q₂ = [[ch, (h+ck₂−a)/2], [∗, k₂−c]]　　Q₄ = [[cj, (j+ck₄−2d)/2], [∗, k₄]]')+'<p>固定 V 求 k，再固定 k 求 V。两步均最大化 t。多解时按手册中的解析规则选解，两步 SDP 与解析值的最大误差为 '+x.err.toExponential(2)+'。非负增益和不超过 8，t &gt; 0 时对角约束给出</p>'+eq('2 + 2t/c + c + 2t ≤ 8　⇒　t ≤ c(6−c) / [2(1+c)] ≤ 4−√7')+'<p>取 c = √7−1，令对角约束取等、非对角项为零即可达到上界。它只适用于这里的结构、归一化与预算。</p>';
+ }else{
+  let inside=val('q')**2+(val('q')+val('v'))**2<=x.R**2+1e-10,enough=val('limit')>=x.U+1e-6;
+  t=m('三次 U 上界',fmt(params[0].U,4))+m('线性 U 上界',fmt(params[1].U,4))+m('实际限幅',fmt(val('limit'),1));
+  s+=eq('<b>V</b> = q² + (q + v)²　 ≤ '+fmt(x.R*x.R,2)+'　　V̇ ≤ −0.70 V');
+  warn=!inside||!enough;title=warn?'未覆盖当前设置':'初值与限幅均满足';
+  r='仿真对上式反馈施加 ±'+fmt(val('limit'),1)+' 限幅。'+(!inside?'初值在椭圆外。':'初值在椭圆内。')+(!enough?'限幅低于该设计的数值上界或未留余量，无饱和保证不适用。':'限幅覆盖该设计在椭圆内所需的输入上界。')+(warn?'证书未覆盖时，单条轨迹仍可能收敛。':'椭圆为正不变集。');
+  pr='<p>设 p = q/R，w = (q+v)/R，g = 1−p²−w²。取 u = −RH，H = h₁p + h₂w + h₃p³ + h₄p²w。最小化 U，令下面两个等式中的 S 和 T 均为平方和。</p>'+eq('D = −V̇/(2R²) − 0.35(p²+w²) = S₀ + g S₁　　U − RH = T₀ + g T₁')+'<p>单位圆盘中心对称，H 为奇函数，因此另一侧的输入约束自动成立。约束保证在椭圆中不发生饱和，并给出 V 的下降率。零次下标项次数至多为 4，一次下标项至多为 2。这里求的是固定模板下所需输入上界的最小值。</p><p>最大系数残差 '+Math.max(...x.residuals).toExponential(2)+'，四个 Gram 矩阵的最小特征值为 '+Math.min(...x.min_eigs).toExponential(2)+'。数值误差按 10⁻⁶ 容差检查。</p>';
+ }
+ put('metrics',t);put('laws',s);put('desc',r);put('proof',pr);put('notice',title);$('notice').className=warn?'warn':'';
+}
+
+function input(q,v,cut=false){
+ let k=active.k;
+ let u=tab?-k[0]*q-k[1]*v-(cut?0:q*q*(k[2]*q+k[3]*v)):-k[0]*q-(cut?0:k[1]*q*q*q);
+ if(tab===3)u=Math.max(-val('limit'),Math.min(val('limit'),u));
+ return u
+}
+function energy(q,v){
+ if(!tab)return q*q/2;
+ if(tab===1){let P=active.P;return P[0][0]*q*q+2*P[0][1]*q*v+P[1][1]*v*v}
+ if(tab===2){let [a,c,d]=active.V;return a*q*q+2*c*q*v+v*v+d*q**4}
+ return q*q+(q+v)**2
+}
+function rhs(q,v,cut=false){let u=input(q,v,cut);return tab?[v,q+q**3+u]:[q+2*q**3-q**5+u,0]}
+// 四阶 Runge-Kutta。标量五次项在远离原点时变化很快，采用更小步长。
+function sim(cut){
+ let q=val('q'),v=tab?val('v'):0,out=[],dt=tab?.002:.001,sub=tab?5:10,n=Math.round(T/.01);
+ for(let i=0;i<=n;i++){
+  if(!Number.isFinite(q+v)||Math.abs(q)>6||Math.abs(v)>12){out.escape=true;break}
+  out.push({t:i*.01,q,v,u:input(q,v,cut),V:energy(q,v)});
+  for(let j=0;j<sub;j++){
+   let f=(a,b)=>rhs(q+dt*a,v+dt*b,cut);
+   let [a,b]=f(0,0),[c,d]=f(a/2,b/2),[e,h]=f(c/2,d/2),[g,l]=f(e,h);
+   q+=dt*(a+2*c+2*e+g)/6;v+=dt*(b+2*d+2*h+l)/6
+  }
+ }
+ return out
+}
+function path(d,col,w=2.4,dash='',fill='none'){return '<path d="'+d+'" fill="'+fill+'" stroke="'+col+'" stroke-width="'+w+'" stroke-linejoin="round" stroke-linecap="round" '+(dash?'stroke-dasharray="'+dash+'"':'')+'/>'}
+function dot(x,y,r,col){return '<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+col+'" stroke="white" stroke-width="1.5"/>'}
+const tick=(x,y,s,align='middle',sz=12,col=F)=>'<text x="'+x+'" y="'+y+'" font-size="'+sz+'" fill="'+col+'" text-anchor="'+align+'" font-family="Segoe UI, sans-serif">'+s+'</text>';
+function frame(id,W,H,x0,x1,y0,y1,nx,ny){
+ const x=t=>43+(W-59)*(t-x0)/(x1-x0),y=v=>H-28-(H-42)*(v-y0)/(y1-y0);
+ const inv=(a,b)=>[x0+(a-43)*(x1-x0)/(W-59),y0+(H-28-b)*(y1-y0)/(H-42)];
+ let start='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+$(id==='focus'?'ft':id+'t').textContent+'"><defs><clipPath id="clip'+id+'"><rect x="43" y="14" width="'+(W-59)+'" height="'+(H-42)+'"/></clipPath></defs>';
+ let s='',line=(a,b,c,d,col,w=1)=>path('M'+a+','+b+'L'+c+','+d,col,w);
+ const show=(v,d)=>Number(fmt(v,d<.05?3:d<1?2:1));
+ for(let i=0;i<=nx;i++){let u=x0+i*(x1-x0)/nx;s+=line(x(u),14,x(u),H-28,Math.abs(u)<1e-8?'#a0b1b2':'#e8edeb')+tick(x(u),H-9,show(u,(x1-x0)/nx))}
+ for(let i=0;i<=ny;i++){let v=y0+i*(y1-y0)/ny;s+=line(43,y(v),W-16,y(v),Math.abs(v)<1e-8?'#a0b1b2':'#e8edeb')+tick(35,y(v)+4,show(v,(y1-y0)/ny),'end')}
+ const curve=(arr,X,Y)=>arr.map((z,i)=>(i?'L':'M')+x(X(z)).toFixed(2)+','+y(Y(z)).toFixed(2)).join('');
+ function done(content,marker=''){put(id,start+s+'<g clip-path="url(#clip'+id+')">'+content+'</g>'+marker+'</svg>')}
+ return {x,y,inv,curve,done,line,W,H}
+}
+function phase(){
+ let end=Math.max(3,Math.abs(val('q'))+.3,tab===3?active.R+.25:0);
+ let limY=Math.max(3,Math.abs(val('v'))+.4,...trace.filter(a=>Math.abs(a.v)<=5).map(a=>Math.abs(a.v)+.3),tab===3?active.R*Math.SQRT2+.24:0);
+ let Q=dragging?focusFrame.Q:Math.ceil(end),W=dragging?focusFrame.V:Math.ceil(limY);
+ let f=frame('focus',468,382,-Q,Q,-W,W,6,6),{x,y,curve,done}=f;
+ focusFrame=f;f.Q=Q;f.V=W;let s='';
+ let level=tab===3?active.R**2:trace[0].V;
+ if(level>1e-8){
+  let points=Array.from({length:181},(_,i)=>{
+   let a=i*Math.PI/90,p=Math.cos(a),r=Math.sin(a),d=tab===2?active.V[2]*p**4:0,b=energy(p,r)-d;
+   let m=Math.sqrt(2*level/(b+Math.sqrt(b*b+4*d*level)));
+   return [p*m,r*m]
+  });
+  s+=path(curve(points,z=>z[0],z=>z[1])+'Z','#68aea3',1.45,'5 4','#e8f5f0')
+ }
+ for(let i=0;i<17;i++)for(let j=0;j<15;j++){
+  let p=Q*(i-8)/8.5,r=W*(j-7)/7.5,[a,b]=rhs(p,r),dx=x(a)-x(0),dy=y(b)-y(0),l=Math.hypot(dx,dy);
+  if(l<1e-7)continue;
+  s+='<path d="M-6 0H6 M2 -2.6L6 0L2 2.6" fill="none" stroke="#a2b9b8" stroke-width="1.1" transform="translate('+x(p)+' '+y(r)+') rotate('+(Math.atan2(dy,dx)*180/Math.PI)+')"/>'
+ }
+ for(let arr of [other,trace])if(arr)s+=path(curve(arr,z=>z.q,z=>z.v),arr===trace?G:O,arr===trace?3:2.3,arr===trace?'':'6 4');
+ s+=dot(x(0),y(0),4,'#163842')+dot(x(val('q')),y(val('v')),5.5,G);
+ done(s,'<circle id="cursor" r="5" stroke="'+G+'" stroke-width="2.5" fill="white"/>')
+}
+function chart(id,series,tmax,ymin,ymax,ticks=4,time=true){
+ let big=id==='focus',f=frame(id,big?468:394,big?382:151,0,tmax,ymin,ymax,ticks,big?6:4);
+ let s='';
+ for(let [arr,xx,yy,col,dash] of series)s+=path(f.curve(arr,xx,yy),col,2.3,dash);
+ f.done(s,'<path id="mark'+id+'" stroke="#445e69" stroke-width="1.15" stroke-dasharray="3 3"/>');
+ if(time)smallFrames.push([id,f]);else $('mark'+id).setAttribute('d','M'+f.x(idx)+' 14V'+(f.H-28));
+ if(big)focusFrame=f
+}
+function marks(){
+ let t=clock*T;put('time',fmt(t,2)+' s');$('tm').value=Math.round(clock*1000);
+ let z=trace[Math.min(trace.length-1,Math.round(t*100))];
+ if(tab){$('cursor').setAttribute('visibility',Math.abs(z.q)>focusFrame.Q||Math.abs(z.v)>focusFrame.V?'hidden':'visible');$('cursor').setAttribute('cx',focusFrame.x(z.q));$('cursor').setAttribute('cy',focusFrame.y(z.v))}
+ for(let [id,f] of smallFrames)$('mark'+id).setAttribute('d','M'+f.x(t)+' 14V'+(f.H-28))
+}
+function render(){
+ info();T=tab===2?12:8;trace=sim(false);other=tab<2&&$('compare').checked?sim(true):null;
+ let tt=z=>z.t;smallFrames=[];
+ put('ft',tab?'闭环相图 · q / v':'状态轨迹 · x(t)');put('hint',tab?'点击或拖动设置初值':'横轴为时间 (s)');
+ $('focus').className=tab?'drag':'';
+ let legend=labels('当前反馈')+(other?labels('仅保留线性项'+(other.escape?'（截断）':''),O,true):'');
+ if(tab){phase();legend+=labels(tab===3?'设计椭圆':'初始等值线','#68aea3',true)}
+ else{
+  let lines=[[trace,tt,z=>z.q,G]];
+  if(other)lines.unshift([other,tt,z=>z.q,O,'6 4']);
+  let lim=Math.max(1,Math.abs(val('q')),...(other||[]).map(z=>Math.abs(z.q)))*1.08;
+  chart('focus',lines,T,val('q')<0?-lim:-.05*lim,val('q')<0?.05*lim:lim)
+ }
+ put('legend',legend+(trace.escape?labels('当前轨迹提前截断',O,true):''));
+ if(tab===2){
+  put('at','下降裕量 t · 按轮次');put('ac','A 绿 / B 橙 / C 蓝');
+  let lines=data[2].map((a,i)=>[a.hist,z=>z.i,z=>z.t,[G,O,B][i]]);
+  lines.unshift([[0,12],t=>t,t=>params.tstar,'#778b92','5 5']);chart('a',lines,12,0,1.5,6,false);
+ }else{
+  put('at','Lyapunov 函数 V(t)');let bound=!trace.escape&&(tab!==3||!$('notice').classList.contains('warn'));
+  put('ac',bound?'虚线为理论上界':'当前轨迹 · 无上界对照');
+  let lines=[[trace,tt,z=>z.V,G]];
+  if(bound)lines.unshift([trace,tt,z=>trace[0].V*Math.exp(-2*(tab===1?active.alpha:active.rate)*z.t),B,'4 4']);
+  chart('a',lines,T,0,Math.max(.01,...trace.map(z=>z.V))*1.06)
+ }
+ put('bt','实际输入 u(t)');let max=Math.max(...trace.map(z=>Math.abs(z.u)));put('bc','峰值 '+fmt(max,2)+(trace.escape?' · 截断前':''));
+ let lines=[[trace,tt,z=>z.u,G]],lo=Math.min(0,...trace.map(z=>z.u)),hi=Math.max(0,...trace.map(z=>z.u));
+ if(tab===3){
+  for(let sign of [-1,1])lines.unshift([[0,T],t=>t,()=>sign*val('limit'),O,'4 4']);
+  hi=val('limit');lo=-hi
+ }
+ let pad=Math.max(.01,(hi-lo)*.08);chart('b',lines,T,lo-pad,hi+pad);marks()
+}
+let dragging=false;
+function move(e){
+ if(!dragging||!tab)return;
+ let box=$('focus').querySelector('svg'),pt=box.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;
+ let p=pt.matrixTransform(box.getScreenCTM().inverse()),[q,v]=focusFrame.inv(p.x,p.y);
+ $('q').value=q;$('v').value=v;stopPlayback();clock=1;render()
+}
+$('focus').onpointerdown=e=>{if(tab){dragging=true;$('focus').setPointerCapture(e.pointerId);move(e)}};
+$('focus').onpointermove=move;$('focus').onpointerup=$('focus').onpointercancel=$('focus').onlostpointercapture=()=>{if(dragging){dragging=false;render()}};
+function stopPlayback(){if(anim)cancelAnimationFrame(anim);anim=0;put('go','▶ 回放')}
+$('tm').oninput=()=>{stopPlayback();clock=val('tm')/1000;marks()};
+$('go').onclick=()=>{
+ if(anim){stopPlayback();return}if(clock>=1)clock=0;let t0=performance.now()-clock*T*1000;
+ put('go','Ⅱ 暂停');function step(now){clock=Math.min(1,Math.max(0,(now-t0)/(T*1000)));marks();if(clock<1)anim=requestAnimationFrame(step);else stopPlayback()}
+ anim=requestAnimationFrame(step)
+};
+init(0);
+</script></body></html>
