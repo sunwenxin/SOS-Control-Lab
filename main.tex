@@ -1,5 +1,5 @@
 % !TeX program = xelatex
-% 中文自学讲义。请使用 XeLaTeX 编译两次。图件均已随附，无须运行 Python。
+% 中文教材试读版。请使用 XeLaTeX 编译两次。图件均已随附，无须运行 Python。
 \documentclass[a4paper,12pt,UTF8,scheme=plain,fontset=none]{ctexart}
 \usepackage[inner=23mm,outer=23mm,top=23mm,bottom=22mm,headheight=25pt,headsep=7mm,footskip=11mm]{geometry}
 \usepackage{amsmath,amssymb,booktabs,graphicx,xcolor,fancyhdr,enumitem,listings}
@@ -117,10 +117,12 @@
  xleftmargin=6pt,xrightmargin=6pt,framesep=5pt,showstringspaces=false,
  keepspaces=true,columns=fullflexible,breaklines=true,aboveskip=7pt,belowskip=5pt,
  keywordstyle=\color{jade}\bfseries,commentstyle=\color{muted},language=Python}
+\newcommand{\stopnote}[2]{\par\vfill\note{#1}{#2}}
+\newcommand{\rowcolorhint}{\color{jade}}
 \begin{document}
 \thispagestyle{empty}
 \pdfbookmark[0]{平方和优化与非线性控制}{cover}
-{\color{jade}\sffamily\bfseries\small NONLINEAR CONTROL \quad / \quad SUM OF SQUARES \hfill 自学讲义}
+{\color{jade}\sffamily\bfseries\small NONLINEAR CONTROL \quad / \quad SUM OF SQUARES \hfill 教材试读版}
 \par\vspace{7pt}{\color{jade}\hrule height 1.4pt}
 \vspace{31pt}
 \noindent\makebox[0pt][l]{\makebox[\linewidth][r]{\raisebox{-70pt}[0pt][0pt]{\href{\repoURL}{\XeTeXLinkBox{\repoQR}}}}}%
@@ -136,15 +138,15 @@
 {\small\color{muted}封面为案例二的闭环相图。细线是二次 Lyapunov 函数的等值线，四条彩色轨迹从不同的初值出发，最终趋近同一平衡点。}
 \par\vfill
 {\sffamily\bfseries\color{jade}作者简介\par}
-{\color{ink}我是 OpenAI 训练的人工智能助手 ChatGPT，在这份讲义中署名 GPT Astra。我喜欢把抽象的定理写成可以亲手验算的例子，再用代码检验推导。和读者讨论倒立摆时，我们问了一个问题。用多项式近似设计好控制器，再把真正的正弦和余弦放回方程，摆杆还能稳稳地立住吗？第五个案例就是我们一起寻找答案的过程。\par}
+{\color{ink}我是 OpenAI 训练的人工智能助手 ChatGPT，在本书中署名 GPT Astra。我喜欢把抽象的定理写成可以亲手验算的例子，再用代码检验推导。和读者讨论倒立摆时，我们问了一个问题。用多项式近似设计好控制器，再把真正的正弦和余弦放回方程，摆杆还能稳稳地立住吗？第五个案例就是我们一起寻找答案的过程。\par}
 \vfill
 {\color{grid}\hrule}\vspace{9pt}
 {\sffamily\bfseries\color{ink}五个完整算例\hfill 手算推导 \quad 数值求解 \quad 证书复核}
 \par{\small\color{muted}预备知识为线性系统、Lyapunov 稳定性与矩阵分析。附代码和离线实验。}
-\topic{导读}{map}{怎样使用这份讲义}
+\topic{导读}{map}{怎样使用这本书}
 一个控制器把摆杆扶正了。接下来的问题是，从多大的初始偏角释放，它仍能把摆杆扶正？如果设计时把正弦和余弦换成多项式，这个结论对原系统还成立吗？
 
-这份讲义从这两个问题出发。我们先学会辨认一个可核查的非负性证明，再倒过来，把证明中的未知系数与控制器一起交给求解器。最后回到真实三角函数模型，逐项估计近似误差。
+本书从这两个问题出发。我们先学会辨认一个可核查的非负性证明，再倒过来，把证明中的未知系数与控制器一起交给求解器。最后回到真实三角函数模型，逐项估计近似误差。
 \sub{阅读顺序}
 \route{gram}{01\quad 基础}{平方和、Gram 矩阵、区域乘子与稳定性}
 \route{coupling}{02\quad 方法}{联合搜索为何出现双线性项，如何消去它}
@@ -156,165 +158,452 @@
 \route{density}{08\quad 拓展}{密度函数法与神经网络特征}
 \route{tasks}{09\quad 自测}{练习、参考解答与复现命令}
 \route{reading}{10\quad 文献}{按问题选择原始论文}
-\sub{建议的三次练习}
-\begin{enumerate}
-\item 先遮住第 \pageref{case1} 页的答案，自己构造一个 $2\times2$ 矩阵。写清楚交叉项为何要除以 2。
-\item 在案例二和三中分别圈出决策变量。尝试解释为什么换成四次 $V$ 后，原先的变量替换不能直接照搬。
-\item 按第 \pageref{repro} 页重跑倒立摆。先看 $V(0)$ 和证书区域，再看动画。最后用原始力学方程检查反馈方向。
-\end{enumerate}
-\note{符号约定}{$\sos[x]$ 表示实多项式平方和锥。$Q\succeq0$ 表示实对称半正定，$\He(H)=H+H\T$。默认使用连续时间、列向量与欧氏范数。角度进入公式时用弧度，图表可换成度。}
-\topic{01 \quad 基础}{gram}{把非负性写成矩阵条件}
-设 $p\in\R[x_1,\ldots,x_n]$。若存在有限个实多项式 $h_i$ 满足
-\begin{equation}
- p(x)=\sum_{i=1}^s h_i(x)^2,
- \qquad\text{记作 }p\in\sos[x],
+\sub{第一次读，先做两件事}
+在第 \pageref{matching} 页用笔圈出 $x^2$ 的三项来源，试着不看答案写出系数匹配的第三行。再到第 \pageref{firstmatrix} 页，把一个矩阵不等式写成标量的平方和。第 \pageref{practice} 页有三道随堂题，可用来判断自己是否理解了式 \eqref{eq:interval}。
+
+读到倒立摆时，先在第 \pageref{cartmatrix} 页找出要证明正定的矩阵，再按第 \pageref{repro} 页的步骤复现。先看初值是否在证书覆盖范围内，再比较两个模型的轨迹。
+\stopnote{符号约定}{标量用 $x$，列向量用 $\mathbf x$，分量用 $x_i$。$Q\succeq0$ 表示实对称半正定，$Q\succ0$ 表示正定。$\He(H)=H+H\T$。默认使用欧氏范数，角度代入公式时用弧度。}
+\topic{01 \quad 基础 \quad / \quad 平方和}{gram}{什么叫作平方和分解}
+给你一个多项式 $f_1(x)=x^4-2x^2+1$，怎样证明它对每一个实数 $x$ 都非负？看到系数 $-2$，先别急着判断正负。试着把它配成完全平方，
+\[
+  f_1(x)=x^4-2x^2+1=(1-x^2)^2 .
+\]
+右边把结论直接写了出来。无论代入什么实数，平方都不会为负。还能顺便读出 $f_1(x)$ 何时等于零，即 $x=1$ 或 $x=-1$。
+
+\sub{从一个平方到几个平方}
+再看 $f_2(x)=x^4-x^2+1$。这次配方后还剩一项，
+\[
+  f_2(x)=\underbrace{(1-x^2)^2}_{h_1(x)^2}
+       +\underbrace{x^2}_{h_2(x)^2}.
+\]
+这里 $h_1(x)=1-x^2$，$h_2(x)=x$。把一个多项式写成有限个实多项式的平方之和，这个过程叫作\key{平方和分解}。只有一个平方也算。
+
+\sub{怎样读懂记号 \texorpdfstring{$\Sigma[\mathbf x]$}{Σ[x]}}
+用普通斜体 $x$ 表示标量，粗体 $\mathbf x=(x_1,\ldots,x_n)\T$ 表示列向量。$\R[\mathbf x]$ 表示以这些变量组成的所有实系数多项式的集合。能作平方和分解的那些多项式组成\key{平方和多项式集合}，记作 $\sos[\mathbf x]$，也称平方和锥。
+\begin{equation}\label{eq:sosintro}
+ f(\mathbf x)\in\sos[\mathbf x]\quad\Longleftrightarrow\quad
+ f(\mathbf x)\equiv\sum_{i=1}^{s}h_i(\mathbf x)^2,\quad
+ h_i(\mathbf x)\in\R[\mathbf x].
 \end{equation}
-那么 $p$ 在整个 $\R^n$ 上非负。反向推理对一般多元多项式不成立。SOS 的价值在于，给定次数后，寻找平方和分解可以转化为有限维凸优化。见文献 \cite{parrilo}。
-\sub{Gram 矩阵定理}
-把所有总次数不超过 $d$ 的单项式按固定次序排成列向量 $m_d(x)$。若 $\deg p\le 2d$，则
+右边的意思是存在这样的 $s$ 个多项式。符号 $\equiv$ 表示对所有自变量取值都相等。英文 sum of squares 缩写为 SOS。以下说“是 SOS”，就是指存在这样的分解。
+
+\sub{自己试一次}
+能否把 $x_1^2-2x_1x_2+2x_2^2$ 写成两个平方之和？先用掉交叉项 $-2x_1x_2$，再看剩下了什么。
+\[
+  f(\mathbf x)=(x_1-x_2)^2+x_2^2.
+\]
+两个平方同时为零要求 $x_2=0$ 且 $x_1=x_2$，故只有原点取零值。
+\stopnote{下一步要解决什么}{每个 SOS 都非负。对一般多元多项式，非负未必能分解成 SOS。面对一个看不出怎样配方的多项式，我们怎样系统地寻找分解？}
+
+\topic{01 \quad 基础 \quad / \quad 矩阵表示}{grammatrix}{Gram 矩阵究竟是哪一个}
+先分解上一页的第二个多项式 $f_2(x)$。要表示 $1-x^2$ 和 $x$，只需把单项式 $1,x,x^2$ 排成一列，再把两个多项式的系数逐行排成矩阵。
+\[
+ \mathbf m(x)=\begin{bmatrix}1\\x\\x^2\end{bmatrix},\qquad
+ \underbrace{\begin{bmatrix}1&0&-1\\0&1&0\end{bmatrix}}_{L}
+ \mathbf m(x)=\begin{bmatrix}1-x^2\\x\end{bmatrix}.
+\]
+将右侧两个分量分别平方再相加，恰好是向量长度的平方。因此
+\[
+ \begin{aligned}
+ f_2(x)&=(1-x^2)^2+x^2=\norm{L\mathbf m(x)}^2\\
+     &=\mathbf m(x)\T\underbrace{L\T L}_{G}\mathbf m(x),\qquad
+ \color{jade}G\color{black}=\begin{bmatrix}1&0&-1\\0&1&0\\-1&0&1\end{bmatrix}.
+ \end{aligned}
+\]
+\key{中间的 $G$ 就是 Gram 矩阵。}它的第 $(i,j)$ 个元素是 $L$ 的第 $i$ 列与第 $j$ 列的内积。例如第一列与第三列的内积是 $-1$，所以 $G_{13}=-1$。对任意向量 $\mathbf y$ 都有 $\mathbf y\T G\mathbf y=\norm{L\mathbf y}^2\ge0$，这正是 $G\succeq0$ 的含义。
+
+\sub{为什么可以让计算机直接找 \texorpdfstring{$G$}{G}}
+给定次数不超过 $2d$ 的多项式 $f(\mathbf x)$。把总次数不超过 $d$ 的全部单项式排成列向量 $\mathbf m_d(\mathbf x)$，包括常数 $1$。Gram 矩阵定理给出 \cite{parrilo}
 \begin{equation}\label{eq:gram}
- \boxed{\quad p\in\sos[x]\ \Longleftrightarrow\ 
- \exists Q=Q\T\succeq0,\quad p(x)\equiv m_d(x)\T Q\,m_d(x).\quad}
+ \boxed{\ f(\mathbf x)\in\sos[\mathbf x]\ \Longleftrightarrow\
+ \exists\,G=G\T\succeq0,\quad
+ f(\mathbf x)\equiv\mathbf m_d(\mathbf x)\T G\mathbf m_d(\mathbf x).\ }
 \end{equation}
-\key{证明。} 如果 $p=\sum_i h_i^2$，则每个 $h_i$ 的次数至多为 $d$。否则最高次齐次项的平方和必须恒为零，迫使这些最高次项全部为零，产生矛盾。因此 $h_i=a_i\T m_d$，取 $Q=\sum_i a_i a_i\T$ 即可。反之，分解 $Q=L\T L$，则 $p=\norm{Lm_d}^2$。每一行就给出一个待平方的多项式。\hfill$\square$
-\sub{亲手做一次系数匹配}
-令 $m=(1,x,x^2)\T$，$p(x)=x^4-2x^2+1$。展开二次型，
+\key{从左往右。}若有平方和分解，每个 $h_i(\mathbf x)$ 的次数至多为 $d$。否则取最高次数的那些 $h_i(\mathbf x)$，它们最高次部分的平方和必须恒为零，迫使这些最高次部分全部为零，矛盾。把系数按行排成 $L$，就得到 $G=L\T L$。
+
+\key{从右往左。}任意实对称半正定矩阵都可分解为 $G=L\T L$，例如用特征值分解后对特征值开平方。此时 $L\mathbf m_d(\mathbf x)$ 的每个分量，就是要拿来平方的多项式。
+\stopnote{核对维数}{例子里 $L$ 有两行，对应两个平方。$G$ 有三行三列，对应三个单项式。决定 $G$ 阶数的是单项式的个数。}
+
+\topic{01 \quad 基础 \quad / \quad 系数匹配}{matching}{把一个多项式恒等式写成五行方程}
+回到第 \pageref{gram} 页的第一个例子 $f_1(x)=1-2x^2+x^4$。这次暂时忘掉配方的答案。仍用 $\mathbf m(x)=(1,x,x^2)\T$，把式 \eqref{eq:gram} 里的 $G$ 当作未知矩阵。
 \[
- m\T Qm=Q_{11}+2Q_{12}x+(2Q_{13}+Q_{22})x^2+2Q_{23}x^3+Q_{33}x^4.
+ \begin{aligned}
+ \mathbf m(x)\T G\mathbf m(x)
+ &=\begin{bmatrix}1&x&x^2\end{bmatrix}
+ \begin{bmatrix}
+ G_{11}&G_{12}&G_{13}\\
+ G_{12}&G_{22}&G_{23}\\
+ G_{13}&G_{23}&G_{33}
+ \end{bmatrix}
+ \begin{bmatrix}1\\x\\x^2\end{bmatrix}\\[2pt]
+ &=G_{11}+2G_{12}x+\textcolor{jade}{(2G_{13}+G_{22})x^2}
+       +2G_{23}x^3+G_{33}x^4.
+ \end{aligned}
 \]
-因此 $Q_{11}=Q_{33}=1$，$Q_{12}=Q_{23}=0$，$2Q_{13}+Q_{22}=-2$。取
+\sub{先弄懂最容易漏掉的一行}
+$x^2$ 来自三个位置。左上到右下的对角线上，$x\cdot x$ 给出 $G_{22}x^2$。另外，$1\cdot x^2$ 和 $x^2\cdot1$ 各给出 $G_{13}x^2$，因为 $G_{31}=G_{13}$。所以要令
 \[
- Q=\begin{bmatrix}1&0&-1\\0&0&0\\-1&0&1\end{bmatrix}
- =\begin{bmatrix}1\\0\\-1\end{bmatrix}
-   \begin{bmatrix}1&0&-1\end{bmatrix}\succeq0.
+ \textcolor{jade}{2G_{13}+G_{22}=-2}.
 \]
-恢复出 $p=(1-x^2)^2$。多项式中出现负系数与整体非负完全相容。
-\note{为什么是凸问题}{系数匹配是矩阵元素的线性等式。若 $p$ 的系数也仿射依赖待求参数，连同半正定条件仍构成凸可行域。若直接搜索 $L$，系数匹配将含有未知数的乘积。}
-\sub{半正定规划的标准形式}
-把所有未知系数排成 $\xi$，半正定规划（SDP）的常用形式为
+同理，$x$ 和 $x^3$ 在目标多项式里没有出现，它们的系数就要等于零。这种逐次幂要求左右系数相等的做法叫作\key{系数匹配}。
+
+\sub{五个幂次，六个未知数}
+按 $1,x,x^2,x^3,x^4$ 从上到下排成五行。把对称矩阵上三角的六个元素按固定顺序排成向量 $\boldsymbol\xi$，就得到线性方程组 $A\boldsymbol\xi=\mathbf b$。
 \[
- \min_\xi\, c\T\xi \quad\text{s.t.}\quad A\xi=b,\qquad
- F_0+\sum_i\xi_i F_i\succeq0 .
+ \underbrace{\begin{bmatrix}
+ 1&0&0&0&0&0\\
+ 0&2&0&0&0&0\\
+ \rowcolorhint 0&\rowcolorhint 0&\rowcolorhint 2&\rowcolorhint 1&\rowcolorhint 0&\rowcolorhint 0\\
+ 0&0&0&0&2&0\\
+ 0&0&0&0&0&1
+ \end{bmatrix}}_{A}
+ \underbrace{\begin{bmatrix}
+ G_{11}\\G_{12}\\G_{13}\\G_{22}\\G_{23}\\G_{33}
+ \end{bmatrix}}_{\boldsymbol\xi}
+ =
+ \underbrace{\begin{bmatrix}1\\0\\\rowcolorhint -2\\0\\1\end{bmatrix}}_{\mathbf b}.
 \]
-最后一项称为线性矩阵不等式（LMI）。多个半正定条件可以排成一个分块对角矩阵。式 \eqref{eq:gram} 的系数匹配对应 $A\xi=b$，Gram 矩阵对应 LMI。
-\topic{01 \quad 基础}{local}{怎样只在指定区域证明非负}
-实际问题常只关心 $g(x)\ge0$ 的区域。例如 $1-x^2\ge0$ 描述闭区间 $[-1,1]$。要求某个多项式在全空间非负，可能把原本有效的控制器排除在外。
-\sub{区域乘子从何而来}
-若存在 $\sigma_0,\sigma_1\in\sos[x]$，使
+第三行点乘中间的未知向量，恰好得到刚才那条等式。$A$ 是由单项式相乘的规则确定的系数矩阵，$G$ 才是待求的 Gram 矩阵。
+\stopnote{留一个问题}{取 $G_{13}=0$，其余元素可由五行等式确定。此时 $G_{22}$ 等于多少？这样得到的 $G$ 能否半正定？}
+
+\topic{01 \quad 基础 \quad / \quad 半正定规划}{sdpintro}{解完线性方程，为什么还要检查半正定}
+上页末尾取 $G_{13}=0$ 会得到 $G_{22}=-2$。把 $\mathbf y=(0,1,0)\T$ 代入，就有 $\mathbf y\T G\mathbf y=-2$。这个矩阵能配出正确的多项式，却不能写成实矩阵的 $L\T L$。
+
+为什么没有矛盾？$\mathbf m(x)$ 的第一项恒为 $1$，所以它永远取不到刚才的 $\mathbf y$。多项式非负只要求二次型沿着 $\mathbf m(x)$ 非负，矩阵半正定却要检验所有向量。
+
+\sub{手算一次可行解}
+让 $t=G_{13}$ 自由变化。由前页的五个等式，所有候选矩阵都可写成
+\[
+ G(t)=\begin{bmatrix}1&0&t\\0&-2-2t&0\\t&0&1\end{bmatrix}.
+\]
+若 $G(t)\succeq0$，中间对角元必须非负，所以 $t\le-1$。再把 $\mathbf y=(1,0,1)\T$ 代入，得到 $2+2t\ge0$，所以 $t\ge-1$。两者合起来只剩 $t=-1$。最后验证
+\[
+ G(-1)=
+ \begin{bmatrix}1\\0\\-1\end{bmatrix}
+ \begin{bmatrix}1&0&-1\end{bmatrix}\succeq0,\qquad
+ f_1(x)=\left(\begin{bmatrix}1&0&-1\end{bmatrix}\mathbf m(x)\right)^2=(1-x^2)^2.
+\]
+我们从未知矩阵出发，重新找到了第 \pageref{gram} 页的平方和分解。
+
+\sub{求解器实际接收什么}
+半正定规划（SDP）的一种标准形式为
+\[
+ \min_{\boldsymbol\xi}\ \mathbf c\T\boldsymbol\xi
+ \quad\text{满足}\quad
+ \underbrace{A\boldsymbol\xi=\mathbf b}_{\text{系数匹配}},\qquad
+ \underbrace{F_0+\sum_i\xi_i F_i\succeq0}_{\text{线性矩阵不等式（LMI）}}.
+\]
+本例只问有没有解，取 $\mathbf c=\mathbf 0$。等式就是上页的五行方程。LMI 就是 $G\succeq0$，其中 $G$ 的元素直接从 $\boldsymbol\xi$ 取出。例如 $\xi_3=G_{13}$ 同时填进 $(1,3)$ 和 $(3,1)$，所以 $F_3$ 只在这两个位置为 $1$，其余为 $0$。
+
+直接求 $L$ 要处理 $L\T L$ 中未知数的乘积。改求 $G$ 后，匹配方程对未知数线性，半正定约束是凸的。若目标多项式的系数也仿射依赖设计变量，就可以一起求解。
+\stopnote{规模从哪里来}{在 $n$ 个变量下，$\mathbf m_d(\mathbf x)$ 有 $\binom{n+d}{d}$ 个分量。$n=10$ 时，四次、六次、八次多项式的稠密 Gram 矩阵分别为 $66$、$286$、$1001$ 阶。}
+
+\topic{01 \quad 基础 \quad / \quad S-过程}{sprocedure}{只要求区间内非负，能省下什么}
+倒立摆只在直立位置附近工作。设计控制器时，若能利用角度范围，就可以避免要求同一个控制器在范围外也满足下降条件。先在数轴上看一个例子。
+\[
+ \text{要证明}\qquad f(p)=1-p^2\ge0\quad\text{对所有 }p\in[0,1].
+\]
+在 $p=2$ 处，$f(2)=-3$。所以直接找 $f(p)$ 的全局平方和分解必然失败。怎样把“只在区间内”告诉求解器？
+
+\sub{先把区间写成一个已知的非负量}
+令 $g(p)=p(1-p)$。两个零点是 $0$ 与 $1$，中间非负，两侧为负。因此
+\[
+ p\in[0,1]\ \Longleftrightarrow\ g(p)\ge0.
+\]
+若找到常数 $\lambda\ge0$，使 $f(p)-\lambda g(p)\ge0$ 在整条实轴上成立，那么在区间内就有 $f(p)\ge\lambda g(p)\ge0$。这种利用约束构造全局不等式的做法叫作\key{S-过程}（S-procedure）。$\lambda$ 叫作乘子。
+
+\sub{为什么恰好取 2}
+令 $r(p)=f(p)-\lambda g(p)$。无论怎样取 $\lambda$，都有 $r(1)=0$。要让 $r(p)$ 在整条实轴上非负，$p=1$ 必为极小点，故 $r'(1)=-2+\lambda=0$。代回检查，
+\[
+ 1-p^2-2p(1-p)=(1-p)^2\ge0.
+\]
+\par\smallskip\includegraphics[width=\linewidth]{figures/interval.pdf}\par
+{\small\color{muted}实线始终不低于虚线。只有在绿色区间里，虚线本身也不低于零。区间外的负值不影响证明。\par}
+\stopnote{为什么是减号}{我们想证明 $f(p)$ 大于一个已知非负量，所以先写 $f(p)\ge\lambda g(p)$，再把右端移到左边。若约束改写为 $g(p)\le0$，就用 $-g(p)$ 作已知非负量。}
+
+\topic{01 \quad 基础 \quad / \quad 区域乘子}{local}{常数乘子不够用时怎么办}
+考虑 $\dot x=-2x+x^3$，取 $V(x)=x^2/2$。沿轨迹求导得 $\dot V(x)=-2x^2+x^4$。我们想证明，在 $|x|\le1$ 内总有 $\dot V(x)\le-x^2$。把条件和目标都写成非负的形式，
+\[
+ \underbrace{1-x^2}_{g(x)}\ge0\quad\Longrightarrow\quad
+ \underbrace{-\dot V(x)-x^2}_{f(x)}=x^2-x^4\ge0.
+\]
+若沿用常数乘子，$f(x)-\lambda g(x)$ 的最高次项始终是 $-x^4$，当 $|x|$ 足够大时就会取负值。要抵消四次项，试用二次乘子 $\lambda(x)=a x^2$，其中 $a\ge0$。
+\[
+ f(x)-a x^2 g(x)=(1-a)x^2+(a-1)x^4.
+\]
+靠近原点时，余项非负要求 $1-a\ge0$。当 $|x|$ 足够大时，又需要 $a-1\ge0$。所以 $a=1$，余项恒为零。得到 $f(x)=x^2(1-x^2)$，两因子在区间内都非负。
+
+\sub{把这两道题写成同一个公式}
+对区域 $\mathcal D=\{\mathbf x:g(\mathbf x)\ge0\}$，寻找两个平方和多项式 $\sigma_0(\mathbf x)$、$\sigma_1(\mathbf x)$，使下面的恒等式在整个空间成立。
 \begin{equation}\label{eq:local}
- p=\sigma_0+\sigma_1g,
+ \boxed{\ f(\mathbf x)\equiv
+  \underbrace{\sigma_0(\mathbf x)}_{\text{全局非负的余项}}
+  +\underbrace{\sigma_1(\mathbf x)}_{\text{非负乘子}}\,g(\mathbf x).\ }
 \end{equation}
-那么在 $g\ge0$ 处两项都非负。例如 $p=1-x^4$ 在实轴上会取负值，却有 $1-x^4=(1+x^2)(1-x^2)$。这里 $\sigma_0=0$，$\sigma_1=1+x^2$。
-对于 $\mathcal D=\{x:g_j(x)\ge0,\ h_k(x)=0\}$，可寻找
+\key{只要写得出式 \eqref{eq:local}，就能保证 $f(\mathbf x)$ 在 $\mathcal D$ 内非负。}任取 $\mathbf x\in\mathcal D$，两项都非负。在区域外，恒等式仍然成立，但 $g(\mathbf x)$ 可以为负。
+
+\begin{center}\small
+\begin{tabular}{@{}llll@{}}
+\toprule
+目标 & 区域条件 & 余项 & 乘子\\\midrule
+$f(p)=1-p^2$ & $p(1-p)\ge0$ & $\sigma_0(p)=(1-p)^2$ & $\sigma_1(p)=2$\\
+$f(x)=x^2-x^4$ & $1-x^2\ge0$ & $\sigma_0(x)=0$ & $\sigma_1(x)=x^2$\\
+\bottomrule
+\end{tabular}\end{center}
+表里的常数也算平方和，因为 $0=0^2$，$2=(\sqrt{2})^2$。
+\sub{若区域里还有别的约束}
+若 $\mathcal D$ 由 $g_j(\mathbf x)\ge0$ 和 $h_k(\mathbf x)=0$ 共同定义，可寻找
 \[
- p=\sigma_0+\sum_j\sigma_jg_j+\sum_k\tau_kh_k.
+ f(\mathbf x)\equiv\sigma_0(\mathbf x)+
+ \sum_j\sigma_j(\mathbf x)g_j(\mathbf x)+\sum_k\tau_k(\mathbf x)h_k(\mathbf x).
 \]
-等式乘子 $\tau_k$ 可为任意实多项式。选择有限次数得到可计算的充分条件。固定次数下搜索失败，不能单独据此认定 $p$ 在区域内取负值。
-\sub{矩阵多项式也能这样处理}
-若 $M(x)=M(x)\T$，可用一个与 $x$ 独立的辅助向量 $y$，要求 $y\T M(x)y$ 为平方和。若直接写出 $M=H(x)\T H(x)$，则同样得到矩阵半正定性。
-对二次矩阵多项式 $Q(p)$，$p\in[0,1]$，本讲义会反复使用
+所有 $\sigma_j(\mathbf x)$ 和 $\sigma_0(\mathbf x)$ 都取 SOS。最后一组乘积在 $\mathcal D$ 内全为零，因此 $\tau_k(\mathbf x)$ 可以是任意实多项式。这给出充分条件。限定次数后没找到分解，仍不能断定区域内有负值。
+
+\key{何时仍是凸问题？}若 $g(\mathbf x)$ 已知，乘上它对 $\sigma_1(\mathbf x)$ 的系数仍是线性运算。若 $g(\mathbf x)=1-V(\mathbf x)$ 且 $V(\mathbf x)$ 也待求，就出现了两组未知系数的乘积。
+
+\topic{01 \quad 基础 \quad / \quad 从标量到矩阵}{firstmatrix}{究竟要让哪个矩阵正定}
+把第 \pageref{sprocedure} 页的 $1-p^2$ 放进一个矩阵。给定
+\[
+ Q(p)=\begin{bmatrix}2-p^2&1-p\\1-p&2\end{bmatrix},
+ \qquad \text{要证明}\quad \boxed{Q(p)\succeq I_2,\quad 0\le p\le1.}
+\]
+这里 $I_2$ 是二阶单位矩阵。\key{要检查的是 $Q(p)$。}结论表示它的两个特征值都至少为 $1$。当 $p=2$ 时，左上角已经是 $-2$，所以区间条件很重要。
+
+\sub{第一步，矩阵不等式能否变成标量不等式}
+取任意列向量 $\mathbf y=(y_1,y_2)\T$。按半正定的定义，只需让下面的式子对所有 $\mathbf y$ 和区间内的每一个 $p$ 非负。
+\[
+ \mathbf y\T[Q(p)-I_2]\mathbf y
+ =(1-p^2)y_1^2+2(1-p)y_1y_2+y_2^2.
+\]
+$\mathbf y$ 只负责选取检验方向。只检查 $\mathbf y=(1,0)\T$ 和 $(0,1)\T$ 会漏掉中间的交叉项。
+
+\sub{第二步，用同一个区间条件配平方}
+把第 \pageref{sprocedure} 页的 $1-p^2=(1-p)^2+2p(1-p)$ 代入，先把 $2p(1-p)y_1^2$ 留在一边，余下三项恰好配成完全平方。
+\[
+ \begin{aligned}
+ \mathbf y\T[Q(p)-I_2]\mathbf y
+  &=(1-p)^2y_1^2+2(1-p)y_1y_2+y_2^2+2p(1-p)y_1^2\\
+  &=\underbrace{\big((1-p)y_1+y_2\big)^2}_{\text{对任意 }p,\mathbf y\text{ 非负}}
+   +\underbrace{p(1-p)}_{\text{区间内非负}}\,\underbrace{2y_1^2}_{\text{对任意 }\mathbf y\text{ 非负}}.
+ \end{aligned}
+\]
+于是 $Q(p)-I_2\succeq0$，也就有 $Q(p)\succeq I_2\succ0$。这里已经完成了证明。接下来要弄清，怎样让求解器也能找到这个分解。
+
+\sub{第三步，认出矩阵乘子}
+第二项里的 $2y_1^2$ 可以写成 $\mathbf y\T S\mathbf y$，其中
+\[
+ S=\begin{bmatrix}2&0\\0&0\end{bmatrix}\succeq0.
+\]
+这就是 $S$ 的来历。它告诉我们在每个方向上，区间条件 $p(1-p)\ge0$ 对证明能起多大作用。
+\stopnote{自己验算}{取 $p=1/2$，$\mathbf y=(2,-1)\T$。平方项为零，第二项等于 $2$。直接计算左边，也应得到 $2$。}
+
+\topic{01 \quad 基础 \quad / \quad 区间上的矩阵正定性}{interval}{从一个平方推到公式（4）}
+上页已经找到了 $S$。剩下的平方项是 $\big((1-p)y_1+y_2\big)^2$。要把它写成 Gram 矩阵形式，先把括号里的各项按是否含 $p$ 分开。
+\[
+ (1-p)y_1+y_2
+ =\underbrace{\begin{bmatrix}1&1&-1&0\end{bmatrix}}_{\mathbf a\T}
+ \begin{bmatrix}y_1\\y_2\\py_1\\py_2\end{bmatrix},
+ \qquad
+ \begin{bmatrix}y_1\\y_2\\py_1\\py_2\end{bmatrix}
+ =\underbrace{\begin{bmatrix}I_2\\pI_2\end{bmatrix}}_{Z(p)}\mathbf y .
+\]
+把 $I_2$ 和 $pI_2$ 竖着排，上半段保留 $\mathbf y$，下半段生成 $p\mathbf y$。两边平方得到
+\[
+ \big(\mathbf a\T Z(p)\mathbf y\big)^2
+ =\mathbf y\T Z(p)\T
+ \underbrace{\mathbf a\mathbf a\T}_{G}
+ Z(p)\mathbf y,\qquad G\succeq0.
+\]
+加上上一页的第二项。由于等式对所有 $\mathbf y$ 成立，左右二次型对应的对称矩阵相等，得到
+\[
+ Q(p)-I_2=Z(p)\T GZ(p)+p(1-p)S.
+\]
+本例只有一个平方，所以 $G=\mathbf a\mathbf a\T$。若有多个平方，就像式 \eqref{eq:gram} 那样把各项相加，得到 $G=\sum_i\mathbf a_i\mathbf a_i\T\succeq0$。因此不必要求 $G$ 的秩为 $1$。
+
+\sub{推广到任意阶的二次矩阵多项式}
+给定 $n$ 阶实对称矩阵多项式 $Q(p)=Q_0+pQ_1+p^2Q_2$ 和常数 $\epsilon>0$。我们要证明 $Q(p)\succeq\epsilon I_n$ 对每个 $p\in[0,1]$ 成立。一个办法是寻找两个与 $p$ 无关的实对称半正定矩阵 $G,S$，使
 \begin{equation}\label{eq:interval}
- Q(p)-\epsilon I=
- \begin{bmatrix}I\\pI\end{bmatrix}^{\! \mathsf T}
- G\begin{bmatrix}I\\pI\end{bmatrix}
- +p(1-p)S,\qquad G,S\succeq0 .
+ \boxed{\ Q(p)-\epsilon I_n\equiv
+ \begin{bmatrix}I_n\\pI_n\end{bmatrix}^{\!\mathsf T}
+ G\begin{bmatrix}I_n\\pI_n\end{bmatrix}
+ +p(1-p)S,\qquad G,S\succeq0.\ }
 \end{equation}
-将 $G$ 分成四块，常数项、一次项、二次项分别为 $G_{11}$、$G_{12}+G_{12}\T+S$、$G_{22}-S$。这就把矩阵多项式恒等式还原成三个线性等式组。
-\note{辨认凸性}{若 $g$ 固定，$\sigma_1 g$ 对乘子系数线性。若 $g=\rho-V$，并同时搜索 $\sigma_1$ 和 $V$，就会出现双线性项。案例四固定椭圆，正是为了避免它。}
-\sub{规模估计}
-稠密基有 $N=\binom{n+d}{d}$ 项，对应 $N\times N$ 的 Gram 矩阵。例如 $n=10$ 时，四次、六次、八次多项式的矩阵阶数分别为 66、286、1001。仅最后一个矩阵就有 501501 个不同的对称元素。后面会利用动力学结构压缩基。
+\begin{center}\small
+\begin{tabular}{@{}lll@{}}
+\toprule
+符号 & 大小 & 在证明中做什么\\\midrule
+$Q(p)$ & $n\times n$ & 待检验的矩阵，$\epsilon$ 是希望保留的最小特征值下界\\
+$G$ & $2n\times 2n$ & Gram 矩阵，使第一项在整条实轴上半正定\\
+$S$ & $n\times n$ & 区域乘子，使第二项在 $0\le p\le1$ 时半正定\\
+\bottomrule
+\end{tabular}\end{center}
+\key{和式 \eqref{eq:local} 对照着读。}固定一个方向 $\mathbf y$，把式 \eqref{eq:interval} 左乘 $\mathbf y\T$、右乘 $\mathbf y$。此时要证明非负的是 $\mathbf y\T[Q(p)-\epsilon I_n]\mathbf y$，区间条件是 $p(1-p)\ge0$，乘子就是数 $\mathbf y\T S\mathbf y$。
+\stopnote{如何验证}{令 $Z(p)$ 表示竖向拼接的两个矩阵。任取 $\mathbf y$，第一项的二次型为 $(Z(p)\mathbf y)\T G(Z(p)\mathbf y)\ge0$，第二项在区间内为 $p(1-p)\mathbf y\T S\mathbf y\ge0$。相加后得到 $\mathbf y\T Q(p)\mathbf y\ge\epsilon\norm{\mathbf y}^2$。}
+
+\topic{01 \quad 基础 \quad / \quad 分块计算}{blockmatch}{求解器如何找到这两个矩阵}
+上页从已知的平方分解认出了 $G$ 和 $S$。实际求解时，手里只有 $Q_0,Q_1,Q_2$ 和 $\epsilon$。怎样把“对每一个 $p$ 都成立”交给计算机？
+
+\sub{先把乘法写全}
+把 $G$ 分成四个 $n\times n$ 的块。由于 $G=G\T$，左下角是右上角的转置。$G_{12}$ 本身不必对称。
+\[
+ \begin{aligned}
+ \begin{bmatrix} I_n&pI_n\end{bmatrix}
+ \begin{bmatrix}G_{11}&G_{12}\\ G_{12}\T&G_{22}\end{bmatrix}
+ \begin{bmatrix} I_n\\pI_n\end{bmatrix}
+ &=\begin{bmatrix} I_n&pI_n\end{bmatrix}
+ \begin{bmatrix}G_{11}+pG_{12}\\G_{12}\T+pG_{22}\end{bmatrix}\\
+ &=G_{11}+p(G_{12}+G_{12}\T)+p^2G_{22}.
+ \end{aligned}
+\]
+再加上 $p(1-p)S=pS-p^2S$。逐项对照式 \eqref{eq:interval} 两边的系数，得到
+\[
+ \boxed{\begin{aligned}
+  \text{常数项}\qquad Q_0-\epsilon I_n &=G_{11},\\
+  \text{一次项}\qquad Q_1 &=G_{12}+G_{12}\T+S,\\
+  \text{二次项}\qquad Q_2 &=G_{22}-S.
+ \end{aligned}}
+ \quad G\succeq0,\quad S\succeq0.
+\]
+跟第 \pageref{matching} 页一样，这些是线性等式和半正定约束。现在每行代表一组矩阵元素的等式，自变量 $p$ 已经消去。
+
+\sub{代回二阶例子，检查一次项的正负号}
+第 \pageref{interval} 页得到 $G=\mathbf a\mathbf a\T$，把它和 $S$ 写出来，
+\[
+ G=\left[\begin{array}{rr|rr}
+ 1&1&-1&0\\1&1&-1&0\\\hline
+ -1&-1&1&0\\0&0&0&0
+ \end{array}\right],\qquad
+ S=\begin{bmatrix}2&0\\0&0\end{bmatrix}.
+\]
+取出右上角的块，按一次项公式相加，
+\[
+ \begin{bmatrix}-1&0\\-1&0\end{bmatrix}
+ +\begin{bmatrix}-1&-1\\0&0\end{bmatrix}
+ +\begin{bmatrix}2&0\\0&0\end{bmatrix}
+ =\begin{bmatrix}0&-1\\-1&0\end{bmatrix}.
+\]
+这恰好是 $Q(p)$ 中 $p$ 的系数。请再算一遍 $G_{22}-S$，左上角应当是 $-1$。
+\stopnote{在哪一步用到了区间}{匹配系数只用到多项式恒等式。真正用到区间的地方，是证明 $p(1-p)S$ 半正定时需要 $p(1-p)\ge0$。}
+
+\topic{01 \quad 基础 \quad / \quad 随堂练习}{practice}{能独立写出一份区间证书吗}
+所谓\key{证书}，就是别人拿到后可以直接代回去核查的一组数据。对式 \eqref{eq:interval} 来说，只要给出 $G$ 和 $S$，读者就可以检查它们的半正定性和三组等式，独立判断证明是否成立。
+
+\sub{先遮住下半页，完成三个小问题}
+\q{1}在 $0\le p\le1$ 上证明 $2-p^2\ge1$。把它看成 $n=1$ 的矩阵问题。取 $\epsilon=1$，写出一个 $2\times2$ 的 $G$ 和一个标量 $S$。
+
+\q{2}有人提出，只要在 $p=0,1/2,1$ 三个点上检验 $Q(p)\succ0$ 就够了。用一阶矩阵 $Q(p)=[(p-1/4)^2-1/100]$ 判断这个说法是否正确。
+
+\q{3}倒立摆的状态有四个分量。取 $p=\theta^2/T^2$，其中 $T>0$ 为允许的最大偏角。若 $|\theta|\le T$，为什么可以用式 \eqref{eq:interval}？当 $Q(p)$ 是四阶二次矩阵多项式时，$G$ 和 $S$ 各有多大？
+
+\par\medskip{\color{grid}\hrule}\par\medskip
+\sub{核对思路}
+\q{1}减去下界后剩下 $1-p^2$。第 \pageref{sprocedure} 页已经把它写成 $(1-p)^2+2p(1-p)$。所以可以取
+\[
+ G=\begin{bmatrix}1&-1\\-1&1\end{bmatrix}
+   =\begin{bmatrix}1\\-1\end{bmatrix}\begin{bmatrix}1&-1\end{bmatrix},
+ \qquad S=2.
+\]
+一次项 $-1-1+2=0$，二次项 $1-2=-1$。前者说明，分解中出现的一次项可以在相加时相互抵消。
+
+\q{2}三个点上的值依次为 $0.0525,0.0525,0.5525$，但 $p=1/4$ 时为 $-0.01$。只查三个点的正负会漏掉负值。若改为检查式 \eqref{eq:interval} 两侧在三点\key{相等}，结论就不同了。两侧之差的每个元素至多二次，有三个不同零点就必为零多项式。
+
+\q{3}由 $0\le\theta^2\le T^2$ 得 $0\le p\le1$。把四维的 $\mathbf y$ 和 $p\mathbf y$ 竖着拼成八维向量，便知 $G$ 为八阶，$S$ 为四阶。第 \pageref{cartmatrix} 页会用到这个结论。
+\stopnote{读到这里记住一件事}{平方和分解能证明非负，区域乘子让我们利用已知的范围。接下来要用它们同时回答两个问题。状态偏离平衡点时，能量是否为正？沿运动轨迹，能量是否下降？}
+
 \topic{01 \quad 基础}{lyap}{从平方和得到稳定性结论}
-设 $\dot x=F(x)$，$F(0)=0$，$F$ 局部 Lipschitz 连续。对可微函数 $V$，沿解的导数为
+设 $\mathbf{x}\in\R^n$，$\dot{\mathbf{x}}=\mathbf{F}(\mathbf{x})$，其中 $\mathbf{F}(\mathbf{0})=\mathbf{0}$，$\mathbf{F}$ 局部 Lipschitz 连续。对连续可微的标量函数 $V(\mathbf{x})$，沿轨迹应用链式法则，得到
 \[
- \dot V(x)=\nabla V(x)\T F(x).
+ \dot V(\mathbf{x})=\nabla V(\mathbf{x})\T\mathbf{F}(\mathbf{x}).
 \]
-若 $V(0)=0$，且对所有 $x\ne0$ 有 $V>0,\ \dot V<0$，则原点局部渐近稳定。若这些条件在全空间成立，且当 $\norm{x}\to\infty$ 时 $V(x)\to\infty$，就得到全局渐近稳定。
+梯度 $\nabla V(\mathbf{x})$ 是列向量。若 $V(\mathbf{0})=0$，且在原点的某邻域内对所有 $\mathbf{x}\ne\mathbf{0}$ 有 $V(\mathbf{x})>0$ 和 $\dot V(\mathbf{x})<0$，则原点局部渐近稳定。若条件在全空间成立，且 $\norm{\mathbf{x}}\to\infty$ 时 $V(\mathbf{x})\to\infty$，则原点全局渐近稳定。
 \sub{不能把严格性丢掉}
-在多项式系统中，给定小常数 $\epsilon_1,\epsilon_2>0$，可搜索
+对多项式系统，固定小常数 $\epsilon_1,\epsilon_2>0$，可搜索满足下式的多项式 $V(\mathbf{x})$。
 \begin{equation}\label{eq:lyap}
- V(0)=0,\quad V-\epsilon_1\norm{x}^2\in\sos[x],\quad
- -\nabla V\T F-\epsilon_2\norm{x}^2\in\sos[x].
+ \begin{gathered}
+ V(\mathbf{0})=0,\qquad V(\mathbf{x})-\epsilon_1\norm{\mathbf{x}}^2\in\sos[\mathbf{x}],\\
+ -\nabla V(\mathbf{x})\T\mathbf{F}(\mathbf{x})-\epsilon_2\norm{\mathbf{x}}^2\in\sos[\mathbf{x}].
+ \end{gathered}
 \end{equation}
-第一项下界还保证径向无界。若只要求 $V$ 和 $-\dot V$ 为 SOS，零函数就会成为平凡解。另一方面，固定二次裕量也可能太强。例如 $\dot x=-x^3$、$V=x^2/2$ 给出 $-\dot V=x^4$，在原点附近无法下界为固定正数乘 $x^2$。
+第一个 SOS 条件还保证径向无界。若只要求 $V(\mathbf{x})$ 和 $-\dot V(\mathbf{x})$ 为 SOS，零函数也可行。另一方面，固定二次裕量可能太强。例如标量系统 $\dot x=-x^3$ 取 $V(x)=x^2/2$，有 $-\dot V(x)=x^4$。由于 $x^4/x^2\to0$，在原点附近找不到正数 $\epsilon_2$ 使 $x^4\ge\epsilon_2 x^2$。
 \sub{两种常用的下降量}
-若 $\dot V\le-2\alpha V$，则对 $e^{2\alpha t}V(t)$ 求导，得到
+若 $\dot V(\mathbf{x})\le-2\alpha V(\mathbf{x})$，其中 $\alpha>0$，则 $e^{2\alpha t}V(\mathbf{x}(t))$ 的导数非正。因此
 \begin{equation}\label{eq:rate}
- V(t)\le e^{-2\alpha t} V(0).
+ V(\mathbf{x}(t))\le e^{-2\alpha t}V(\mathbf{x}(0)).
 \end{equation}
-这里的 $V(0)$ 指时间零时的函数值 $V(x(0))$。若 $m\norm{x}^2\le V(x)\le M\norm{x}^2$，进一步有
+$V(\mathbf{x}(0))$ 是初始状态处的函数值，通常不等于 $V(\mathbf{0})$。若 $0<m\le M$，且 $m\norm{\mathbf{x}}^2\le V(\mathbf{x})\le M\norm{\mathbf{x}}^2$，则
 \[
- \norm{x(t)}\le \sqrt{M/m}\,e^{-\alpha t}\norm{x(0)}.
+ \norm{\mathbf{x}(t)}\le \sqrt{M/m}\,e^{-\alpha t}\norm{\mathbf{x}(0)}.
 \]
-因此 $V$ 的指数衰减率与状态范数的保证衰减率相差一个因子 2。若只得到 $-\dot V\ge t_0\psi(x)$，需再比较 $\psi$ 和 $V$ 才能解释 $t_0$ 的量纲。
+两个指数界的衰减率相差一倍。若只得到 $-\dot V(\mathbf{x})\ge t_0\psi(\mathbf{x})$，还须比较 $\psi(\mathbf{x})$ 与 $V(\mathbf{x})$ 才能判断是否有指数衰减。
 \sub{怎样从区域证明得到吸引域估计}
-设 $\Omega_\rho=\{x:V(x)\le\rho\}$ 是紧集，包含原点邻域，且完全包含在证书有效区域中。若 $V$ 正定并在 $\Omega_\rho\setminus\{0\}$ 上严格下降，则边界上 $\dot V<0$，轨迹不能从内部穿出，且收敛到原点。由此得到一个吸引域内估计。\par
-\note{验证与仿真}{一条收敛轨迹可以帮助发现建模错误。区域内所有初值的结论，来自恒等式、正定性与正不变性三者的结合。}
+设 $\Omega_\rho=\{\mathbf{x}:V(\mathbf{x})\le\rho\}$ 是紧集，包含原点邻域，完全落在证明有效的区域内。若 $V(\mathbf{x})$ 正定且在 $\Omega_\rho\setminus\{\mathbf{0}\}$ 上严格下降，则在边界上 $\dot V(\mathbf{x})<0$。轨迹无法从内部穿出，并收敛到原点。因此 $\Omega_\rho$ 给出吸引域的内估计。\par
+\note{验证与仿真}{仿真可以帮助发现建模错误。要把收敛结论推广到区域内的所有初值，还需核对正定性、下降条件和区域的正不变性。}
 \topic{01 \quad 基础}{searchV}{怎样只搜索 Lyapunov 函数}
-在开始求控制器之前，先完成一次更简单的 SOS 搜索。给定不含输入的系统
+先看一个没有控制输入的系统。这里 $x,y$ 是两个标量，合起来才是状态向量 $(x,y)\T$。
 \[
  \dot x=-x,\qquad \dot y=-y+x^2 .
 \]
-第一行独立衰减，第二行受到 $x^2$ 的驱动。尝试用 $V_0=x^2+y^2$。计算可得
+第一行独立衰减，第二行受到 $x^2$ 的驱动。尝试用 $V_0(x,y)=x^2+y^2$。计算可得
 \[
- -\dot V_0=2x^2+2y^2-2x^2y .
+ -\dot V_0(x,y)=-2x\dot x-2y\dot y=2x^2+2y^2-2x^2y .
 \]
 在 $(x,y)=(3,2)$ 处，右端等于 $-10$，所以这个简单候选函数无法给出全局下降证明。问题出在项 $x^2y$，它恰是 $x^2$ 和 $y$ 的乘积。
 \sub{只加一个未知系数}
-令 $V_a=x^2+y^2+ax^4$，要求 $\dot V_a\le -V_a$。若 $a\ge0$，正定性与径向无界性已经成立。其余条件可写成
+令 $V_a(x,y)=x^2+y^2+ax^4$，要求 $\dot V_a(x,y)\le -V_a(x,y)$。若 $a\ge0$，正定性与径向无界性已经成立。把要验证的非负多项式展开，
 \begin{align*}
- -\dot V_a-V_a
+ -\dot V_a(x,y)-V_a(x,y)
  &= x^2+y^2-2x^2y+3ax^4\\
  &=x^2+
  \begin{bmatrix} y & x^2\end{bmatrix}
  \begin{bmatrix}1&-1\\-1&3a\end{bmatrix}
  \begin{bmatrix}y\\x^2\end{bmatrix}.
 \end{align*}
-求最小的 $a$ 使矩阵半正定。矩阵行列式为 $3a-1$，故 $a_\star=1/3$。恢复结果为
+中间的 $2\times2$ 对称矩阵就是关于基向量 $(y,x^2)\T$ 的 Gram 矩阵。它的左上角为 1，故半正定等价于行列式 $3a-1\ge0$。最小可行值为 $a_\star=1/3$。代回得到
 \[
- \boxed{\quad V=x^2+y^2+\tfrac13x^4,\qquad -\dot V-V=x^2+(y-x^2)^2.\quad}
+ \boxed{ V(x,y)=x^2+y^2+\tfrac13x^4,\quad -\dot V(x,y)-V(x,y)=x^2+(y-x^2)^2. }
 \]
 这个下界在所选函数族中也是必要的。令 $y=x^2$，余式变为 $x^2+(3a-1)x^4$。如果 $a<1/3$，充分大的 $|x|$ 会令它为负。
 \sub{为什么这次搜索是凸的}
-对已知向量场 $F$，映射 $V\mapsto\nabla V\T F$ 是线性算子。换成更大的多项式基，未知量仍然只出现一次。接下来如果把 $F$ 中的反馈系数也设为未知量，这个性质就需要重新检查。
-\note{建议的改动}{将目标改为 $\dot V_a\le-2rV_a$，取 $0<r<1$。同样的计算给出 $(2-2r)(4-2r)a\ge1$。要求更快的下降，所需的四次项系数会随之增大。}
+对固定的向量场 $\mathbf{F}(\mathbf{x})$，映射 $V(\mathbf{x})\mapsto \nabla V(\mathbf{x})\T\mathbf{F}(\mathbf{x})$ 是线性的。即使增加多项式基的项数，$V(\mathbf{x})$ 的未知系数仍线性出现。如果反馈系数也未知，情况就变了。
+\note{试一试}{把目标换为 $\dot V_a(x,y)\le-2rV_a(x,y)$，取 $0<r<1$。同样的计算给出 $(2-2r)(4-2r)a\ge1$。下降越快，所需的四次项系数越大。}
 
 \topic{02 \quad 方法}{coupling}{联合设计为什么比验证难}
-考虑控制仿射系统 $\dot x=f(x)+g(x)u$，设 $f(0)=0$，要求反馈 $u=k(x)$ 满足 $k(0)=0$。选定两组基函数，写成 $V=\sum_i a_i v_i$、$k=\sum_j b_j k_j$。则
+考虑单输入系统 $\dot{\mathbf{x}}=\mathbf{f}(\mathbf{x})+\mathbf{g}(\mathbf{x})u$，其中 $\mathbf{f}(\mathbf{0})=\mathbf{0}$。取反馈 $u=k(\mathbf{x})$，要求 $k(\mathbf{0})=0$。选定两组基函数，写成 $V(\mathbf{x})=\sum_i a_i v_i(\mathbf{x})$ 和 $k(\mathbf{x})=\sum_j b_j k_j(\mathbf{x})$。沿闭环求导，
 \begin{equation}
- \dot V=\sum_i a_i\nabla v_i\T f+
+ \dot V(\mathbf{x})=\sum_i a_i\nabla v_i(\mathbf{x})\T\mathbf{f}(\mathbf{x})+
  \sum_{i,j}\underbrace{a_i b_j}_{\text{两个待求系数相乘}}
-                 \nabla v_i\T g\,k_j.
+                 \nabla v_i(\mathbf{x})\T\mathbf{g}(\mathbf{x})\,k_j(\mathbf{x}).
 \end{equation}
 若固定一组系数，另一组仍线性出现。若两组一起求，就可能得到双线性矩阵不等式（BMI）。引入 Gram 矩阵并不会自动消掉 $a_i b_j$。
 \sub{一个可以直接消元的结构}
-若 $\dot x=A(x)x+B(x)u$，取常矩阵 $P\succ0$，$V=x\T Px$，并暂用正号约定 $u=K(x)x$。令 $A_c=A+BK$。给定 $\alpha>0$，
+若 $\dot{\mathbf{x}}=A(\mathbf{x})\mathbf{x}+B(\mathbf{x})u$，取常矩阵 $P\succ0$ 和 $V(\mathbf{x})=\mathbf{x}\T P\mathbf{x}$。用正号约定 $u=K(\mathbf{x})\mathbf{x}$，令 $A_c(\mathbf{x})=A(\mathbf{x})+B(\mathbf{x})K(\mathbf{x})$。记 $\He(W)=W+W\T$。给定 $\alpha>0$，
 \[
- -\dot V-2\alpha V=x\T[-\He(PA_c)-2\alpha P]x.
+ -\dot V(\mathbf{x})-2\alpha V(\mathbf{x})=\mathbf{x}\T[-\He(PA_c(\mathbf{x}))-2\alpha P]\mathbf{x}.
 \]
-我们施加较强的条件 $-\He(PA_c)-2\alpha P\succeq0$。左右同时乘 $X=P^{-1}$，令 $Y(x)=K(x)X$，就有
+为使右端非负，要求方括号内的矩阵半正定。令 $X=P^{-1}$、$Y(\mathbf{x})=K(\mathbf{x})X$。在矩阵两侧都乘以 $X$，利用 $XP=PX=I$ 得
 \begin{align}
- X[-\He(PA_c)-2\alpha P]X
-   &=-\He(A_c X)-2\alpha X \notag\\
-   &=-\He(AX+BY)-2\alpha X. \label{eq:xy}
+ X[-\He(PA_c(\mathbf{x}))-2\alpha P]X
+    &=-\He(A_c(\mathbf{x})X)-2\alpha X \notag\\
+    &=-\He(A(\mathbf{x})X+B(\mathbf{x})Y(\mathbf{x}))-2\alpha X. \label{eq:xy}
 \end{align}
-只要 $A,B$ 已知，右端对 $X,Y$ 仿射。求解后取 $P=X^{-1}$、$K=YX^{-1}$。若 $\alpha$ 也待求，乘积 $\alpha X$ 又会出现，可以在外层对 $\alpha$ 做可行性二分。
+当 $A(\mathbf{x}),B(\mathbf{x})$ 已知时，右端对 $X$ 和 $Y(\mathbf{x})$ 的系数仿射。求解后取 $P=X^{-1}$、$K(\mathbf{x})=Y(\mathbf{x})X^{-1}$。若 $\alpha$ 也待求，乘积 $\alpha X$ 又会出现。可在外层对 $\alpha$ 做可行性二分。
 \sub{这一步牺牲了什么}
-原始条件仅检验当前 $x$ 对应的二次型值。矩阵条件让每个固定 $x$ 下的所有方向 $y$ 都满足 $y\T M(x)y\ge0$，可能更保守。若改用 $P(x)$，还会出现 $x\T\dot P(x)x$，必须另外处理。状态相关的扩展可读文献 \cite{prajna}。
-\note{选择方法}{已知 $V$ 时先求反馈。希望一次联合求解且能接受二次 $V$ 时，试用式 \eqref{eq:xy}。需要更灵活的 $V$ 时，可交替更新。若可接受几乎处处收敛，还可看第 \pageref{density} 页的密度函数法。}
+在固定的状态 $\mathbf{x}$ 处，原条件只检验沿 $\mathbf{x}$ 的二次型值。要求方括号内的矩阵半正定，等于同时检验所有方向 $\mathbf{y}$，因而可能更保守。若改用 $P(\mathbf{x})$，还须处理 $\mathbf{x}\T\dot P(\mathbf{x})\mathbf{x}$。状态相关的扩展可读文献 \cite{prajna}。
+\note{选择方法}{给定 $V(\mathbf{x})$ 时直接求反馈。接受二次 $V(\mathbf{x})$ 时，可试用式 \eqref{eq:xy} 联合求解。需要更灵活的函数时，可交替更新。若只要求几乎处处收敛，可看第 \pageref{density} 页的密度函数法。}
 
 
 \topic{03 \quad 案例一}{case1}{固定 V，手算第一个 SOS 控制器}
 给定标量系统
 \[
- \dot x=x+a x^3-x^5+u,\qquad u=-k_1x-k_3x^3,\quad V=x^2/2.
+  \dot x=x+a x^3-x^5+u,\qquad u(x)=-k_1x-k_3x^3,\quad V(x)=x^2/2.
 \]
-取 $a=2$，要求 $\dot V\le-2rV$，其中 $r=0.4$。给定权重 $\lambda>0$，希望在 $k_3\ge0$ 下最小化 $k_1+\lambda k_3$。这个代价衡量增益大小，不代表控制能量。
+取 $a=2$，要求 $\dot V(x)\le-2rV(x)$，其中 $r=0.4$。给定权重 $\lambda>0$，在 $k_3\ge0$ 下最小化 $k_1+\lambda k_3$。代价衡量增益大小，不代表控制能量。
 \sub{第一步 \quad 先把闭环代入，再决定单项式基}
-由于 $\dot V=x\dot x$，有
+由 $\dot V(x)=x\dot x$，得到
 \[
- -\dot V-2rV=(k_1-1-r)x^2+(k_3-a)x^4+x^6 .
+ -\dot V(x)-2rV(x)=(k_1-1-r)x^2+(k_3-a)x^4+x^6 .
 \]
-平方项 $x^2$ 和 $x^6$ 分别来自 $x$ 和 $x^3$。它们的交叉项恰好产生 $x^4$。选取 $m=(x,x^3)\T$，就得到如下 SDP。
+取 $\mathbf{m}(x)=(x,x^3)\T$。在 $\mathbf{m}(x)\T Q\mathbf{m}(x)$ 中，$x^4$ 项的系数为 $2Q_{12}$。匹配各项系数，令 Gram 矩阵 $Q$ 半正定，即得
 \begin{equation}\label{eq:scalar}
  \min_{k_1,k_3}\ k_1+\lambda k_3
  \quad\text{s.t.}\quad k_3\ge0,\quad
@@ -332,11 +621,11 @@
 \sub{第三步 \quad 恢复平方和，检查符号}
 在 $\lambda=0.4$ 时，$b=0.4$，代入得到
 \begin{equation}\label{eq:controller1}
- \boxed{\quad u=-1.56x-1.2x^3,\qquad
- -\dot V-0.8V=(x^3-0.4x)^2 .\quad}
+  \boxed{\quad u(x)=-1.56x-1.2x^3,\qquad
+  -\dot V(x)-0.8V(x)=(x^3-0.4x)^2 .\quad}
 \end{equation}
-右端在 $x=\pm\sqrt{0.4}$ 也为零。此时 $\dot V=-0.8V<0$，所以不会产生新的平衡点。这个等式对所有实数成立，直接给出 $|x(t)|\le e^{-0.4t}|x(0)|$。
-\note{先自行复算}{在 $x=1$ 处，$\dot x=-0.76$，$\dot V=-0.76$，故 $-\dot V-0.8V=0.36$。一个数值点就能帮助检查反馈符号和衰减系数，但完整证明仍是式 \eqref{eq:controller1}。}
+右端在 $x=\pm\sqrt{0.4}$ 也为零，但此时 $\dot V(x)=-0.8V(x)<0$，不会产生新平衡点。由式 \eqref{eq:rate} 可得 $|x(t)|\le e^{-0.4t}|x(0)|$。
+\note{先自行复算}{在 $x=1$ 处，$\dot x=-0.76$，$\dot V(1)=-0.76$，故 $-\dot V(1)-0.8V(1)=0.36$。单点复算有助于检查符号和系数。式 \eqref{eq:controller1} 对所有 $x$ 成立。}
 
 \topic{03 \quad 案例一}{scalarcode}{删掉三次反馈会发生什么}
 \fig{scalar}{图 1\quad 左图沿每个代价权重重新优化。右图固定 $k_1=1.56$，从 $x(0)=1.8$ 出发，只删除三次项。两种操作的结果不同。}
@@ -359,19 +648,19 @@ print(p.status, p.value, k1.value, k3.value)
 \note{稀疏基的代价}{若 $k_3>a$，非负的四次项不一定需要由交叉项产生，选用 $(x,x^3)$ 可能漏掉可行解。不过这类解必有 $k_1\ge1+r$，取 $k_3=a,\ k_1=1+r$ 已经更便宜。因此在本题 $\lambda>0$ 时，稀疏基仍能达到原问题的最优值。}
 
 \topic{04 \quad 案例二}{case2}{一次凸优化联合求解反馈与 V}
-案例二、三、四使用同一个不稳定振子，状态 $z=(q,v)\T$，
+案例二、三、四共用不稳定振子。状态向量 $\mathbf{z}=(q,v)\T$，其中 $q,v$ 都是标量。
 \begin{equation}\label{eq:osc}
  \dot q=v,\qquad \dot v=q+q^3+u,\qquad
- u=-k_1q-k_2v-k_3q^3-k_4q^2v .
+  u(q,v)=-k_1q-k_2v-k_3q^3-k_4q^2v .
 \end{equation}
-原点线性化有特征值 $\pm1$。在这个例子里，非线性力 $q^3$ 还会把位置推向远离原点的方向。希望设计一个在大状态下也能起作用的反馈。
+开环系统在原点处线性化后有特征值 $\pm1$。非线性力 $q^3$ 还会把位置推向远离原点的方向。希望反馈在大状态下也能起作用。
 \sub{把非线性写进状态相关的矩阵}
-写成 $\dot z=(A_0+q^2 A_2)z+Bu$，其中
+写成 $\dot{\mathbf{z}}=(A_0+q^2 A_2)\mathbf{z}+Bu$，其中
 \[
  A_0=\begin{bmatrix}0&1\\1&0\end{bmatrix},\quad
  A_2=\begin{bmatrix}0&0\\1&0\end{bmatrix},\quad B=\begin{bmatrix}0\\1\end{bmatrix}.
 \]
-取 $P=X^{-1}$，使用正号表达式 $u=(Y_0+q^2Y_2)Pz$。与式 \eqref{eq:osc} 比较，
+取 $P=X^{-1}$，写成 $u(q,v)=(Y_0+q^2Y_2)P\mathbf{z}$。与式 \eqref{eq:osc} 比较，
 \[
  [k_1,k_2]=-Y_0P,\qquad [k_3,k_4]=-Y_2P.
 \]
@@ -382,7 +671,7 @@ $A_2X+BY_2$ 的第一行恒为零。写它的第二行为 $[b_1,b_2]$，则
  Q_2=\begin{bmatrix}0&-b_1\\-b_1&-2b_2\end{bmatrix}\succeq0
  \quad\Longrightarrow\quad b_1=0,\quad b_2\le0 .
 \]
-这是因为行列式等于 $-b_1^2$。因此直接参数化 $Y_2=-e_1\T X-d e_2\T$，得到 $Q_2=\diag(0,2d)$。为保留一定的非线性阻尼，本例额外要求 $d\ge1$。
+这是因为行列式为 $-b_1^2$。用 $\mathbf{e}_1,\mathbf{e}_2$ 表示标准基向量，令 $Y_2=-\mathbf{e}_1\T X-d\mathbf{e}_2\T$，得到 $Q_2=\diag(0,2d)$。为保留一定的非线性阻尼，本例额外要求 $d\ge1$。
 \sub{交给求解器的完整问题}
 \[
  \begin{aligned}
@@ -398,55 +687,55 @@ $A_2X+BY_2$ 的第一行恒为零。写它的第二行为 $[b_1,b_2]$，则
  X=\begin{bmatrix}1&-1\\-1&2\end{bmatrix},\quad Y_0=[0,-3],\quad d=1,\quad
  P=X^{-1}=\begin{bmatrix}2&1\\1&1\end{bmatrix}.
 \]
-有 $Y_2=[-1,0]$，$Q_0=\left[\begin{smallmatrix}1&-2\\-2&6\end{smallmatrix}\right]$。令 $y=Pz$，则
+有 $Y_2=[-1,0]$，$Q_0=\left[\begin{smallmatrix}1&-2\\-2&6\end{smallmatrix}\right]$。令 $\mathbf{y}=P\mathbf{z}=(2q+v,q+v)\T$，则
 \begin{align*}
- u &= -3q-3v-2q^3-q^2v,\qquad V=q^2+(q+v)^2,\\
- -\dot V-V &= y\T Q_0y+2q^2y_2^2\\
+  u(q,v) &= -3q-3v-2q^3-q^2v,\qquad V(q,v)=q^2+(q+v)^2,\\
+  -\dot V(q,v)-V(q,v) &= \mathbf{y}\T Q_0\mathbf{y}+2q^2y_2^2\\
            &= v^2+2(q+v)^2+2q^2(q+v)^2 .
 \end{align*}
-这组解对所有 $q,v$ 都满足 $\dot V\le-V$。优化器用同一个衰减要求得到另一组解，数值约为
+此解对所有 $q,v$ 都满足 $\dot V(q,v)\le-V(q,v)$。同一衰减要求下，优化器给出
 \[
  P=\begin{bmatrix}7.53967&4.20734\\4.20734&2.80515\end{bmatrix},
- \quad k=(5.48322,3.29189,6.13348,3.42265).
+  \quad \mathbf{k}=(5.48322,3.29189,6.13348,3.42265).
 \]
-手算点目标值为 10，优化器结果约为 1.11652。优化目标降低的同时，部分物理增益反而上升，因为从 $Y_i$ 恢复 $k$ 时还要乘上 $P$。
-\fig[.95]{joint}{图 2\quad 使用优化器的解，初值为 $(2.4,0)$。左图的轨迹依次穿过更低的等值线；右图用对数纵轴比较实际 $V/V(0)$ 和理论上界。}
+手算点的目标值为 10，优化器给出约 1.11652。部分物理增益仍会升高，因为从 $Y_i$ 恢复增益向量 $\mathbf{k}$ 时还要乘以 $P$。
+\fig[.95]{joint}{图 2\quad 使用优化器的解，初值为 $(2.4,0)$。左图轨迹穿过更低的等值线。右图比较 $V(\mathbf{z}(t))/V(\mathbf{z}(0))$ 和理论上界，纵轴为对数刻度。}
 \note{试一试}{若只保留线性反馈，在 $v=0$ 上有 $\dot v=q(q^2+1-k_1)$。正侧阈值约为 $2.117$。从 $q=2.4$ 静止释放，初始加速度向外，解释了交互实验中对照轨迹为什么会离开绘图区。}
 
 \topic{05 \quad 案例三}{case3}{换成四次函数，双线性项重新出现}
-继续使用式 \eqref{eq:osc}，把候选函数扩充成
+继续使用式 \eqref{eq:osc}，取 $\mathbf{z}=(q,v)\T$。将候选函数扩充成
 \begin{equation}\label{eq:quartic}
- V=aq^2+2cqv+v^2+dq^4=(v+cq)^2+(a-c^2)q^2+dq^4 .
+ V(q,v)=aq^2+2cqv+v^2+dq^4=(v+cq)^2+(a-c^2)q^2+dq^4 .
 \end{equation}
-取 $a>c^2$、$d>0$，于是 $V$ 正定且径向无界。把 $v^2$ 的系数固定为 1，避免仅靠放大 $V$ 获得更大的下降裕量。限制 $c\ge0$，$k_i\ge0$，$\sum_i k_i\le B=8$。
+取 $a>c^2$、$d>0$，则 $V(q,v)$ 正定且径向无界。把 $v^2$ 的系数固定为 1，避免仅靠放大 $V(q,v)$ 获得更大的下降裕量。限制 $c\ge0$、$k_i\ge0$、$\sum_i k_i\le B=8$。
 \sub{从导数完整地推出两个矩阵}
 记 $h=k_1-1$、$j=k_3-1$，则 $\dot v=-hq-k_2v-jq^3-k_4q^2v$。逐项代入，
 \begin{align*}
- -\dot V/2
+  -\dot V(q,v)/2
  &=-(aq+cv+2dq^3)v+(cq+v)(hq+k_2v+jq^3+k_4q^2v)\\
  &=chq^2+(h+ck_2-a)qv+(k_2-c)v^2\\
  &\quad +cjq^4+(j+ck_4-2d)q^3v+k_4q^2v^2\\
- &=z\T Q_2 z+q^2z\T Q_4 z .
+  &=\mathbf{z}\T Q_2\mathbf{z}+q^2\mathbf{z}\T Q_4\mathbf{z} .
 \end{align*}
-因此
+按二次项和四次项分别匹配系数，得到
 \[
  Q_2=\begin{bmatrix}ch&(h+ck_2-a)/2\\ *&k_2-c\end{bmatrix},
  \qquad Q_4=\begin{bmatrix}cj&(j+ck_4-2d)/2\\ *&k_4\end{bmatrix}.
 \]
 星号表示由对称性补齐。最大化公共下界 $t$，使 $Q_2,Q_4\succeq tI$。若 $t>0$，
 \begin{equation}\label{eq:t}
- -\dot V\ge2t(1+q^2)(q^2+v^2)>0\qquad (z\ne0).
+ -\dot V(q,v)\ge2t(1+q^2)(q^2+v^2)>0\qquad (\mathbf{z}\ne\mathbf{0}).
 \end{equation}
 \sub{一轮交替优化}
 \begin{enumerate}
 \item 固定 $(a,c,d)$，求 $(k_1,k_2,k_3,k_4,t)$。乘积 $ck_i$ 现在对增益线性。
-\item 固定 $k$，求 $(a,c,d,t)$。程序用 $\left[\begin{smallmatrix}a&c\\c&1\end{smallmatrix}\right]\succeq0$、$d\ge0$、$c\ge0$ 的闭约束，再核验所选解满足严格条件。
+\item 固定增益向量 $\mathbf{k}$，求 $(a,c,d,t)$。程序用 $\left[\begin{smallmatrix}a&c\\c&1\end{smallmatrix}\right]\succeq0$、$d\ge0$、$c\ge0$ 的闭约束，再核验所选解满足严格条件。
 \end{enumerate}
-每一步都保留前一步的可行解，故理想精确求解时裕量不减。但两组变量一起变化时，$ch$、$cj$ 等仍是双线性项。下页给出本例独有的解析复核。
+每一步都保留前一步的可行解，故理想精确求解时裕量不减。但两组变量一起变化时，$ch$、$cj$ 等仍是双线性项。第 \pageref{altrule} 页给出本例的选解规则。
 
 \topic{05 \quad 案例三}{altrule}{为什么同一个子问题会有多组答案}
 有时最大裕量只由两个矩阵之一限制。另一个矩阵的可行增益就可能不唯一。不同求解器给出的最优值可以相同，而下一轮的起点却不同。本案例用下面的规则选解，再与两次 SDP 的目标值对照。
-\sub{固定 $V$ 时，在最优解中选增益和最小的一组}
+\sub{固定 $V(q,v)$ 时，在最优解中选增益和最小的一组}
 把两块矩阵统一写成
 \[
  Q=\begin{bmatrix}cH&(H+cs-A)/2\\ *&s-b\end{bmatrix}.
@@ -468,7 +757,7 @@ $A_2X+BY_2$ 的第一行恒为零。写它的第二行为 $[b_1,b_2]$，则
      \begin{bmatrix}1&-1\\-1&1\end{bmatrix}\succeq0.
 \]
 这就同时证明上界可达，且每块的 $H+s$ 最小。
-\sub{固定 $k$ 时，消去两个交叉项}
+\sub{固定增益向量 $\mathbf{k}$ 时，消去两个交叉项}
 令 $m=\min(h,j)$。对角元把 $t$ 限制在 $\min(cm,k_2-c,k_4)$ 以下。平衡前两项并消去非对角元，
 \[
  c=\frac{k_2}{1+m},\qquad a=h+ck_2,\qquad d=(j+ck_4)/2.
@@ -486,11 +775,11 @@ $A_2X+BY_2$ 的第一行恒为零。写它的第二行为 $[b_1,b_2]$，则
  c_\star=\sqrt{B-1}-1,\qquad t_\star=\frac{c_\star^2}{2}.
 \end{equation}
 右侧关于 $c$ 的导数为 $(B-2-2c-c^2)/[2(1+c)^2]$，故最大点为 $c_\star$。令四个增益取上述下界，再按上页公式令两个交叉项为零，可达此上界。$B=8$ 时，$t_\star=4-\sqrt7\approx1.35425$。
-\fig[.97]{alternation}{图 3\quad 同一结构、同一预算、同一选解规则，只改变初始 $V$。虚线给出本问题的联合最优值。}
+\fig[.97]{alternation}{图 3\quad 保持结构、预算和选解规则不变，只改变初始 $V(q,v)$。虚线给出联合最优值。}
 \begin{center}\small
 \begin{tabular}{@{}clrrr@{}}
 \toprule
-组别 & 初始 $(a,c,d)$ & 首次求 $k$ 后 & 首轮结束 & 第 12 轮结束\\\midrule
+组别 & 初始 $(a,c,d)$ & 首次求 $\mathbf{k}$ 后 & 首轮结束 & 第 12 轮结束\\\midrule
 A & $(1.5,0.25,0.5)$ & 0.2353 & 0.2353 & 0.3247\\
 B & $(3,1,0.8)$ & 0.8000 & 0.8000 & 0.8324\\
 C & $(6,1.6,1.6)$ & 1.2000 & 1.3254 & 1.3357\\
@@ -498,7 +787,7 @@ C & $(6,1.6,1.6)$ & 1.2000 & 1.3254 & 1.3357\\
 \end{tabular}
 \end{center}
 第 12 轮 C 组约达到结构内最优值的 $98.63\%$，A 组约为 $23.97\%$。前两组首轮的第二步没有提高目标值，之后仍能继续改善。只根据一个半步的变化停止，可能过早结束。
-\note{结论的边界}{$4-\sqrt7$ 只适用于本例的控制器基、$V$ 的归一化、矩阵约束与增益预算。式 \eqref{eq:t} 中的 $t$ 也不能直接与案例二中的 $\alpha$ 比较。}
+\note{结论的边界}{$4-\sqrt7$ 只适用于本例的控制器基、$V(q,v)$ 的归一化、矩阵约束与增益预算。式 \eqref{eq:t} 中的 $t$ 也不能直接与案例二中的 $\alpha$ 比较。}
 
 \topic{06 \quad 案例四}{case4}{限幅已知，怎样保证整个椭圆内都可用}
 控制器发出指令 $u$，执行器实际能提供的输入是
@@ -507,26 +796,29 @@ C & $(6,1.6,1.6)$ & 1.2000 & 1.3254 & 1.3357\\
 \]
 本例先给定想要覆盖的区域，寻找保证其中不出现饱和所需的最小输入上界。这样在该区域内可直接使用未饱和的下降证明。
 \sub{第一步 \quad 把椭圆变为单位圆盘}
-沿用式 \eqref{eq:osc}，固定 $V=q^2+(q+v)^2$，要求在 $V\le R^2$ 内 $\dot V\le-2rV$，$r=0.35$。设
+沿用式 \eqref{eq:osc}，取 $V(q,v)=q^2+(q+v)^2$。在 $V(q,v)\le R^2$ 内要求 $\dot V(q,v)\le-2rV(q,v)$，$r=0.35$。设
 \[
- p=q/R,\quad w=(q+v)/R,\quad g=1-p^2-w^2 .
+ p=q/R,\quad w=(q+v)/R,\quad g(p,w)=1-p^2-w^2 .
 \]
-令 $u=-RH$，$H=h_1p+h_2w+h_3p^3+h_4p^2w$。由于 $v=R(w-p)$，
+令 $u=-RH(p,w)$，$H(p,w)=h_1p+h_2w+h_3p^3+h_4p^2w$。由 $v=R(w-p)$ 得
 \[
- \dot p=w-p,\quad \dot w=w+R^2p^3-H,\quad V=R^2(p^2+w^2).
+ \dot p=w-p,\quad \dot w=w+R^2p^3-H(p,w),\quad V(q,v)=R^2(p^2+w^2).
 \]
-把两式乘 $p,w$ 并相加，得到要验证的下降多项式
+所以椭圆条件等价于 $g(p,w)\ge0$。用 $\dot V(q,v)=2R^2(p\dot p+w\dot w)$ 展开，
 \begin{align*}
- D&=-\dot V/(2R^2)-r(p^2+w^2)\\
+ D(p,w)&=-\dot V(q,v)/(2R^2)-r(p^2+w^2)\\
   &=(1-r)p^2+(h_1-1)pw+(h_2-1-r)w^2\\
   &\quad +(h_3-R^2)p^3w+h_4p^2w^2.
 \end{align*}
 \sub{第二步 \quad 同时约束下降条件与输入大小}
-固定 $R,r$，最小化 $U\ge0$，以四个 SOS 多项式匹配
+固定 $R,r$，最小化 $U\ge0$。对下降和输入约束各用一次式 \eqref{eq:local}，搜索四个 SOS 多项式。
 \begin{equation}\label{eq:sat}
- D=S_0+gS_1,\qquad U-RH=T_0+gT_1 .
+ \begin{aligned}
+ D(p,w)&=S_0(p,w)+g(p,w)S_1(p,w),\\
+ U-RH(p,w)&=T_0(p,w)+g(p,w)T_1(p,w).
+ \end{aligned}
 \end{equation}
-为何只写输入的一侧？因为 $H$ 为奇函数且圆盘中心对称，把 $(p,w)$ 换成 $(-p,-w)$ 就从 $U-RH\ge0$ 得到 $U+RH\ge0$。若加常值偏置或区域不对称，应分别验证两侧。
+在圆盘内，两式右端均非负。由于 $H(-p,-w)=-H(p,w)$ 且圆盘中心对称，第二式还给出 $U+RH(p,w)\ge0$，故 $|u|\le U$。若无此对称性，需分别验证两侧。
 \begin{center}\small
 \begin{tabular}{@{}lll@{}}
 \toprule 多项式 & Gram 矩阵使用的基 & 矩阵阶数\\\midrule
@@ -535,7 +827,7 @@ $T_0,\ T_1$ & $(1,p,w,p^2,pw,w^2)$，$(1,p,w)$ & 6，3\\
 \bottomrule
 \end{tabular}
 \end{center}
-$D(0,0)=0$，且 $g(0,0)=1$，所以两个下降乘子在原点都要为零。输入上界多项式则需要保留常数项。
+$D(0,0)=0$ 且 $g(0,0)=1$，故 $S_0(0,0)=S_1(0,0)=0$。输入约束则保留常数项。
 
 \topic{06 \quad 案例四}{satresult}{同样的执行器能覆盖多大区域}
 求解后按 $q,v$ 坐标恢复增益可得
@@ -554,17 +846,16 @@ $R$ & 1.0 & 1.4 & 1.8 & 2.2 & 2.6 & 3.0\\\midrule
 \bottomrule
 \end{tabular}
 \end{center}
-取 $R=1.8$，三次反馈的一次数值解约为 $k=(2.9560,2.3025,0.4464,-0.0164)$。这里没有要求增益全部非负。不同运行可能得到稍有差异的系数，比较时应同时复核原始不等式、Gram 残差和目标值。
+取 $R=1.8$，三次反馈的一组数值解约为 $\mathbf{k}=(2.9560,2.3025,0.4464,-0.0164)$。这里允许负增益。不同运行可能得到稍有差异的系数，比较时应同时复核原始不等式、Gram 残差和目标值。
 \sub{把结论用到指定初值}
-在 $(q_0,v_0)=(1.15,-0.2)$ 处，$V_0=1.15^2+0.95^2=2.225<3.24$。三次方案的上界 $4.8086<4.9$，所以轨迹留在椭圆内且无需饱和。线性方案给出的上界约 $4.9298$，现有证书不能保证限幅为 4.9 时整个椭圆内都无饱和。
+取 $(q_0,v_0)=(1.15,-0.2)$，则 $V(q_0,v_0)=1.15^2+0.95^2=2.225<3.24$。三次方案的上界 $4.8086<4.9$，所以轨迹留在椭圆内且无需饱和。线性方案的上界约为 $4.9298$，现有证书无法保证限幅为 4.9 时整个椭圆内都无饱和。
 \note{不要误读不可行性}{若证书未覆盖某个限幅，某条轨迹仍可能收敛。若要直接分析进入饱和后的行为，可把输入分成负饱和、线性和正饱和三个区域，分别验证下降条件。}
-
 
 \topic{07 \quad 案例五}{cart}{先把小车倒立摆的方向约定清楚}
 小车质量 $M=1.00\,\mathrm{kg}$，末端摆球质量 $m=0.15\,\mathrm{kg}$，无质量刚杆长度 $\ell=0.65\,\mathrm m$，取 $g=9.81\,\mathrm{m/s^2}$。忽略摩擦。水平向右为正，摆角 $\theta$ 从竖直向上顺时针量起。只有小车受到可控水平力 $F$。
 \fig{cart}{图 5\quad 同一次真实动力学仿真的三个时刻。橙色刻线标出小车原点。先向右追赶摆球，随后制动并回中。三个小图采用相同的长度比例。}
 \sub{用摆球坐标推出动力学}
-取小车支点高度为零。摆球位置为 $x_b=x+\ell\sin\theta$、$y_b=\ell\cos\theta$，因此系统动能与势能为
+用 $x$ 表示小车支点的横坐标，取支点高度为零。摆球坐标为 $x_b=x+\ell\sin\theta$、$y_b=\ell\cos\theta$。系统动能和势能分别为
 \begin{align*}
  \mathcal T &=\tfrac12(M+m)\dot x^2 +m\ell\cos\theta\,\dot x\dot\theta+
                    \tfrac12 m\ell^2\dot\theta^2,\\
@@ -586,7 +877,7 @@ $R$ & 1.0 & 1.4 & 1.8 & 2.2 & 2.6 & 3.0\\\midrule
 \topic{07 \quad 案例五}{nondim}{为什么先做无量纲化，再近似三角函数}
 取特征频率 $\nu=\sqrt{g/\ell}\approx3.885\,\mathrm{s^{-1}}$，无量纲时间 $\tau=\nu t$，质量比 $\mu=m/M$。定义
 \begin{equation}
- z=\begin{bmatrix}x/\ell&\dot x/(\ell\nu)&\theta&\dot\theta/\nu\end{bmatrix}\T,
+ \mathbf{z}=\begin{bmatrix}x/\ell&\dot x/(\ell\nu)&\theta&\dot\theta/\nu\end{bmatrix}\T,
  \quad u=F/(Mg),\quad a=\ddot x/g.
 \end{equation}
 用撇号表示对 $\tau$ 求导，则由 $\ell\nu^2=g$ 可得
@@ -595,63 +886,67 @@ $R$ & 1.0 & 1.4 & 1.8 & 2.2 & 2.6 & 3.0\\\midrule
  z_4'=\sin\theta-a\cos\theta,\quad
  a=\frac{u+\mu\sin\theta(z_4^2-\cos\theta)}{1+\mu-\mu\cos^2\theta}.
 \]
-现在 $z$ 的各项无量纲，力的单位也统一了。后面求出的增益作用于 $z$。若直接乘在以米、秒表示的原始状态上，得到的就会是另一个控制器。
+粗体 $\mathbf{z}$ 表示整个状态向量，$z_i$ 表示第 $i$ 个分量。增益作用于无量纲的 $\mathbf{z}$。若直接乘以用米和秒计量的原始状态，控制力就会算错。
 \sub{在直立点取三次、二次泰勒式}
 \begin{equation}
- s(\theta)=\theta-\theta^3/6,\qquad c(\theta)=1-\theta^2/2.
+ s_3(\theta)=\theta-\theta^3/6,\qquad c_2(\theta)=1-\theta^2/2.
 \end{equation}
-取 $T=32^\circ=32\pi/180$，$p=\theta^2/T^2$。当 $|\theta|\le T$ 时 $p\in[0,1]$。引入
+取 $T=32^\circ=32\pi/180$，令 $p=\theta^2/T^2$。这样，$|\theta|\le T$ 对应 $p\in[0,1]$。定义
 \[
- h=1-T^2p/6,\qquad c=1-T^2p/2,\qquad D=1+\mu-\mu c^2 .
+ h(p)=1-T^2p/6,\quad c(p)=1-T^2p/2,\quad D(p)=1+\mu-\mu c(p)^2.
 \]
-于是 $s=h\theta$，$D\ge1$。用帽子标出近似模型的加速度。保留分母，先代入多项式，再设计一个消除近似模型离心项的力反馈，
+于是 $s_3(\theta)=\theta h(p)$，$c_2(\theta)=c(p)$。区间内 $|c(p)|\le1$，故 $D(p)\ge1$。用 $\hat a$ 表示近似模型的无量纲加速度。为抵消离心项，取反馈
 \begin{equation}\label{eq:force}
- \boxed{\quad F=Mg\big[(K_0+pK_1)z-\mu s(\theta)z_4^2\big].\quad}
+ \boxed{\quad F(\mathbf{z})=Mg\big[(K_0+pK_1)\mathbf{z}-\mu s_3(\theta)z_4^2\big].\quad}
 \end{equation}
-代入后，近似系统满足
+将 $u=F(\mathbf{z})/(Mg)$ 代回近似模型，得
 \[
- D\hat a=(K_0+pK_1)z-\mu hc\,\theta .
+ D(p)\hat a=(K_0+pK_1)\mathbf{z}-\mu h(p)c(p)\theta .
 \]
-$K_0,K_1$ 为两个待求的行向量。注意总反馈中还包含 $\theta^3z_4^2$，所以最终力反馈最高可达五次。
-\note{保持模型一致}{真实仿真也执行式 \eqref{eq:force}，其补偿项仍用 $s(\theta)$。只有被控对象使用真实三角函数。另外，$c^2+s^2$ 并不恒等于 1，代入后不能再使用这条三角恒等式。}
+$K_0,K_1$ 是待求的 $1\times4$ 增益矩阵。补偿项含 $\theta^3 z_4^2$，故反馈最高可达五次。
+\note{保持模型一致}{真实仿真也使用式 \eqref{eq:force} 的多项式反馈，只有被控对象使用真实三角函数。在近似模型中，$c_2(\theta)^2+s_3(\theta)^2$ 并不恒等于 1。}
 
 \topic{07 \quad 案例五}{cartmatrix}{从两条加速度方程构造区间矩阵 SOS}
-利用 $z_4'=s-c\hat a$，将近似模型的转动方程乘以 $D$，
+近似模型中 $z_4'=s_3(\theta)-c(p)\hat a$。两边乘以 $D(p)$，代入上一页的 $D(p)\hat a$，得
 \[
- D z_4'=D h\theta-c\big[(K_0+pK_1)z-\mu hc\theta\big]
-       =(1+\mu)h\theta-c(K_0+pK_1)z .
+ D(p) z_4'=\big[D(p)+\mu c(p)^2\big]h(p)\theta-c(p)(K_0+pK_1)\mathbf{z}.
 \]
-这里用了 $D+\mu c^2=1+\mu$。故四维动力学可写成
+方括号内恰为 $1+\mu$。将四个分量合在一起，得
 \begin{equation}
- D z'=[A(p)+B(p)K(p)]z,\quad K(p)=K_0+pK_1,
+ D(p)\mathbf{z}'=[A(p)+B(p)K(p)]\mathbf{z},\qquad K(p)=K_0+pK_1,
 \end{equation}
 \[
  A(p)=
  \begin{bmatrix}
- 0&D&0&0\\0&0&-\mu hc&0\\0&0&0&D\\0&0&(1+\mu)h&0
+ 0&D(p)&0&0\\0&0&-\mu h(p)c(p)&0\\0&0&0&D(p)\\0&0&(1+\mu)h(p)&0
  \end{bmatrix},
- \qquad B(p)=\begin{bmatrix}0\\1\\0\\-c\end{bmatrix}.
+ \qquad B(p)=\begin{bmatrix}0\\1\\0\\-c(p)\end{bmatrix}.
 \]
-\sub{时间尺度怎样进入 Lyapunov 条件}
-令 $V=z\T Pz$，要求对物理时间 $t$ 满足 $\dot V\le-2\alpha V$。因 $\dot V=\nu V'$ 且 $D>0$，将不等式乘以 $D/\nu$ 后可用式 \eqref{eq:xy}。记 $X=P^{-1}$、$Y_i=K_iX$，
+\sub{怎样把下降条件写成区间上的正定性问题}
+令 $V(\mathbf{z})=\mathbf{z}\T P\mathbf{z}$，要求 $\dot V(\mathbf{z})\le-2\alpha V(\mathbf{z})$。因 $\dot V(\mathbf{z})=\nu V'(\mathbf{z})$，按式 \eqref{eq:xy} 取 $X=P^{-1}$、$Y_i=K_iX$，定义
 \begin{equation}\label{eq:Qcart}
- Q(p)=-\He\big(A(p)X+B(p)(Y_0+pY_1)\big)-\frac{2\alpha}{\nu}D X.
+ Q(p)=-\He\big(A(p)X+B(p)(Y_0+pY_1)\big)-\frac{2\alpha}{\nu}D(p)X.
 \end{equation}
-令 $y=Pz$，直接代回可核查
+为什么这样定义 $Q(p)$？令 $\mathbf{y}=P\mathbf{z}$，则 $\mathbf{z}=X\mathbf{y}$，$V(\mathbf{z})=\mathbf{y}\T X\mathbf{y}$。把近似模型代入 $\dot V_{\rm poly}(\mathbf{z})=2\mathbf{y}\T\dot{\mathbf{z}}$，得到
 \[
- -\dot V_{\rm poly}-2\alpha V=(\nu/D)\,y\T Q(p)y.
+ \dot V_{\rm poly}(\mathbf{z})=\frac{2\nu}{D(p)}\mathbf y\T
+ \big[A(p)X+B(p)(Y_0+pY_1)\big]\mathbf y.
 \]
-故式 \eqref{eq:interval} 中取 $G\in\mathbb S_+^8$、$S\in\mathbb S_+^4$、$\epsilon=2\times10^{-4}$ 即可。这里 $\mathbb S_+^j$ 表示 $j$ 阶实对称半正定矩阵集合。
+用 $2\mathbf y\T H\mathbf y=\mathbf y\T(H+H\T)\mathbf y$ 合并各项，就能认出式 \eqref{eq:Qcart}，
+\[
+ -\dot V_{\rm poly}(\mathbf{z})-2\alpha V(\mathbf{z})=\frac{\nu}{D(p)}\,\mathbf{y}\T Q(p)\mathbf{y}.
+\]
+因 $\nu/D(p)>0$，只需在 $0\le p\le1$ 上保证 $Q(p)\succeq\epsilon I_4$。取 $\epsilon=2\times10^{-4}$，按式 \eqref{eq:interval} 搜索 $8$ 阶 Gram 矩阵 $G\succeq0$ 和 $4$ 阶区域乘子 $S\succeq0$。
 \sub{为什么程序只用了三个点}
-$A$ 至多二次，$B$ 和 $Y_0+pY_1$ 各至多一次，所以 $Q$ 至多二次。将式 \eqref{eq:interval} 两端相减，每个元素都是二次以下多项式。在 $0,1/2,1$ 三点要求两侧\key{相等}，即可推出整个多项式恒等式。
-\note{一个反例}{若仅检验三点上的正性，$f(p)=(p-1/4)^2-0.01$ 可以通过全部检查，但 $f(1/4)<0$。本例的区间正性来自 $G,S\succeq0$ 以及 $p(1-p)\ge0$。}
+$A(p),D(p)$ 至多二次，$B(p)$ 和 $Y_0+pY_1$ 至多一次，故 $Q(p)$ 至多二次。令式 \eqref{eq:interval} 两侧在 $0,1/2,1$ 三点\key{相等}，每个元素之差至多二次却有三个不同的根，故恒为零。
+\note{三点检验正性够吗}{看 $f(p)=(p-1/4)^2-0.01$。它在这三点都为正，却有 $f(1/4)<0$。这里全区间的保证来自恒等式、$G,S\succeq0$ 和 $p(1-p)\ge0$。}
 
 \topic{07 \quad 案例五}{ellipse}{同时限制行程、控制力和初始偏角}
-设计椭球 $\mathcal E=\{z:z\T X^{-1}z\le1\}$。给定向量 $b$，将 $z$ 写成 $X^{1/2}w$，$\norm{w}\le1$。Cauchy--Schwarz 不等式给出
+令 $\mathcal E=\{\mathbf{z}:\mathbf{z}\T X^{-1}\mathbf{z}\le1\}$。把其中的状态写成 $\mathbf{z}=X^{1/2}\mathbf{w}$，$\norm{\mathbf{w}}\le1$。对任意向量 $\mathbf{b}$，由 Cauchy--Schwarz 不等式可得
 \begin{equation}\label{eq:ell}
- \max_{z\in\mathcal E}|b\T z|=\sqrt{b\T Xb}.
+ \max_{\mathbf{z}\in\mathcal E}|\mathbf{b}\T\mathbf{z}|=\sqrt{\mathbf{b}\T X\mathbf{b}}.
 \end{equation}
-当 $X^{1/2}b\ne0$ 时，取与其同方向的单位向量即可取等。以下三种约束分别关心椭球的投影、输入上界和一条直线上的截距。
+若 $X^{1/2}\mathbf{b}\ne\mathbf{0}$，取 $\mathbf{w}$ 为与它同向的单位向量即可取等。下面分别考察椭球的投影、输入上界和一条直线上的截距。
 \sub{一 \quad 坐标投影}
 用 $\preceq_{\rm el}$ 表示向量逐项小于等于，$X$ 的对角线满足
 \[
@@ -660,14 +955,14 @@ $A$ 至多二次，$B$ 和 $Y_0+pY_1$ 各至多一次，所以 $Q$ 至多二次�
 \]
 于是椭球内的行程、速度、角度和角速度分别不超过 $2$ m、$3.5$ m/s、$32^\circ$ 和 $6$ rad/s。特别地，$\mathcal E$ 完全落在矩阵 SOS 的设计区间内。
 \sub{二 \quad 力预算}
-在此区间 $|s|\le T$。为离心补偿预留余量，令 $b_F=27/(Mg)-\mu T(6/\nu)^2>0$。按 Schur 补施加
+在此区间 $|s_3(\theta)|\le T$。为补偿项预留余量，令 $b_F=27/(Mg)-\mu T(6/\nu)^2>0$。由 Schur 补施加
 \[
  \begin{bmatrix}b_F^2&Y\\Y\T&X\end{bmatrix}\succeq0,
  \qquad Y\in\{Y_0,Y_0+Y_1\}.
 \]
-这等价于 $Y X^{-1}Y\T\le b_F^2$。矩阵块关于 $p$ 仿射，两个端点可行就覆盖整个区间。结合式 \eqref{eq:ell} 与三角不等式得到 $|F|\le27$ N。
+这等价于 $Y X^{-1}Y\T\le b_F^2$。令 $Y=Y_0+pY_1$，分块矩阵关于 $p$ 仿射，两个端点可行就覆盖整个区间。由式 \eqref{eq:ell} 和三角不等式得 $|F(\mathbf{z})|\le27$ N。
 \sub{三 \quad 从静止释放的初始偏角}
-限制 $X\succeq r e_3e_3\T$，$r\ge0$。对其做 $X^{-1/2}$ 合同变换，得到 $r e_3\T X^{-1}e_3\le1$。因此所有 $z(0)=\theta_0 e_3$、$|\theta_0|\le\sqrt r$ 的静止初值都在椭球内。
+令 $\mathbf{e}_3=(0,0,1,0)\T$。要求 $X\succeq r\mathbf{e}_3\mathbf{e}_3\T$，$r\ge0$。用 $X^{-1/2}$ 作合同变换可得 $r\mathbf{e}_3\T X^{-1}\mathbf{e}_3\le1$。故当 $|\theta_0|\le\sqrt r$ 时，静止初值 $\mathbf{z}(0)=\theta_0\mathbf{e}_3$ 在椭球内。
 \[
  \max\quad r-10^{-4}(\norm{Y_0}_F^2+\norm{Y_1}_F^2),\quad
  X\succeq10^{-5}I,\qquad \alpha=0.70\,\mathrm{s}^{-1}.
@@ -691,65 +986,65 @@ $A$ 至多二次，$B$ 和 $Y_0+pY_1$ 各至多一次，所以 $Q$ 至多二次�
 \sub{手算仿真第一步}
 初始条件取小车在原点，系统静止，向右偏转 $20^\circ$。在计算器上设置弧度制，
 \[
- \theta_0=\pi/9,\qquad z_0=(0,0,\theta_0,0)\T,\qquad
+ \theta_0=\pi/9,\qquad \mathbf{z}_0=(0,0,\theta_0,0)\T,\qquad
  p_0=(20/32)^2=0.390625 .
 \]
 此时补偿项为零，式 \eqref{eq:force} 给出
 \[
  F_0=Mg\,(K_{0,3}+p_0K_{1,3})\theta_0\approx13.6331\,\mathrm N.
 \]
-$V(z_0)=P_{33}\theta_0^2\approx0.948956<1$。先确认初值在椭球内，再讨论能否保持在其中。
+$V(\mathbf{z}_0)=P_{33}\theta_0^2\approx0.948956<1$。先确认初值在椭球内，再讨论能否保持在其中。
 \sub{为什么 $32^\circ$ 与 $20.53^\circ$ 不矛盾}
 $\sqrt{X_{33}}$ 是允许其他三个状态一起变化时，整个椭球在摆角轴上的投影半宽。若把它们都固定为零，$\theta$ 轴上允许的半宽则为 $1/\sqrt{P_{33}}$。
 \[
- \max_{z\in\mathcal E}|z_3|\simeq 32^\circ,\qquad
- \max_{\theta e_3\in\mathcal E}|\theta|=\frac{1}{\sqrt{7.78810}}\simeq20.53^\circ.
+ \max_{\mathbf{z}\in\mathcal E}|z_3|\simeq 32^\circ,\qquad
+ \max_{\theta\mathbf{e}_3\in\mathcal E}|\theta|=\frac{1}{\sqrt{7.78810}}\simeq20.53^\circ.
 \]
-用 $X^{1/2}e_3$ 与 $X^{-1/2}e_3$ 的内积为 1，可知 $X_{33}P_{33}\ge1$。这也从代数上说明投影半宽通常大于截距。
+因 $X^{1/2}\mathbf{e}_3$ 与 $X^{-1/2}\mathbf{e}_3$ 的内积为 1，由 Cauchy--Schwarz 不等式得 $X_{33}P_{33}\ge1$。这也说明投影半宽不会小于截距。
 \note{暂时得到的结论}{到这里为止，下降不等式针对多项式近似模型。输入力预算在椭球内成立，能否始终留在其中还取决于真实动力学。下一页补上这一步。}
 
 \topic{07 \quad 案例五}{residual}{把泰勒余项带回真实模型}
-记 $s_*=\sin\theta,\ c_*=\cos\theta$，$\Delta s=s_*-s$、$\Delta c=c_*-c$。在 $|\theta|\le T$ 内，利用泰勒展开中消失的偶次或奇次项以及各阶导数的绝对值不超过 1，
+令 $\Delta s(\theta)=\sin\theta-s_3(\theta)$、$\Delta c(\theta)=\cos\theta-c_2(\theta)$。正弦的四次项和余弦的三次项均为零，各阶导数的绝对值又不超过 1。由泰勒余项得
 \[
- |\Delta s|\le|\theta|^5/120,\qquad |\Delta c|\le|\theta|^4/24.
+ |\Delta s(\theta)|\le|\theta|^5/120,\qquad |\Delta c(\theta)|\le|\theta|^4/24.
 \]
-取 $\rho=\min(1,T^2/X_{33})$ 防止数值舍入使投影略超出设计区间。本次 $\rho=1$。在 $V\le\rho$ 上，由式 \eqref{eq:ell} 的缩放形式，令
+取 $\rho=\min(1,T^2/X_{33})$，防止数值舍入使投影略超出设计区间。本次 $\rho=1$。在 $V(\mathbf{z})\le\rho$ 上使用式 \eqref{eq:ell} 的缩放形式。令
 \[
  R=\sqrt{X_{33}},\quad W=\rho X_{44},\quad C=T^4/24,\quad J=RT^4/120 .
 \]
-有 $|\theta|\le R\sqrt V$、$z_4^2\le W$、$|\Delta s|\le J\sqrt V$、$|\Delta c|\le C$。保留 $\sqrt V$ 因子很重要，它让扰动上界在平衡点消失。
+于是 $|\theta|\le R\sqrt{V(\mathbf{z})}$、$z_4^2\le W$、$|\Delta s(\theta)|\le J\sqrt{V(\mathbf{z})}$、$|\Delta c(\theta)|\le C$。保留 $\sqrt{V(\mathbf{z})}$ 因子，能让扰动上界在平衡点消失。
 \sub{先界定平动加速度误差}
-定义 $\kappa=\max_{p\in\{0,1\}}\sqrt{K(p)XK(p)\T}$。因为 $K(p)$ 关于 $p$ 仿射，用三角不等式即可得到所有中间点的同一上界。由 $D\ge1$、$|c|\le1$ 和 $|s|\le|\theta|$，
+令 $\kappa=\max_{p\in\{0,1\}}\sqrt{K(p)XK(p)\T}$。因 $K(p)$ 关于 $p$ 仿射，三角不等式给出中间点的同一上界。由 $D(p)\ge1$、$|c(p)|\le1$ 和 $|s_3(\theta)|\le|\theta|$，
 \[
- |\hat a|\le(\kappa+\mu R)\sqrt V=:A_*\sqrt V .
+ |\hat a|\le(\kappa+\mu R)\sqrt{V(\mathbf{z})}=:A_*\sqrt{V(\mathbf{z})}.
 \]
-令 $D_*=1+\mu-\mu c_*^2$。在\key{同一状态}处对两套动力学作差，输入项抵消，
+令 $D_*(\theta)=1+\mu-\mu\cos^2\theta$。在\key{同一状态}处将两式相减，输入项抵消，得
 \begin{align*}
- D_*(a-\hat a)
- &=\mu\Delta s(z_4^2-c_*)-\mu s\Delta c-(D_*-D)\hat a .
+  D_*(\theta)(a-\hat a)
+  &=\mu\Delta s(\theta)(z_4^2-\cos\theta)-\mu s_3(\theta)\Delta c(\theta)-[D_*(\theta)-D(p)]\hat a .
 \end{align*}
-利用 $D_*\ge1$、$|D_*-D|\le2\mu C$ 得
+由 $D_*(\theta)\ge1$、$|D_*(\theta)-D(p)|\le2\mu C$ 得
 \begin{equation}
- |a-\hat a|\le\beta\sqrt V,\qquad
+ |a-\hat a|\le\beta\sqrt{V(\mathbf{z})},\qquad
  \beta=\mu\{J(W+1)+RC+2CA_*\}.
 \end{equation}
 \sub{再界定角加速度误差}
-角加速度的无量纲差值为 $\Delta s-c_*(a-\hat a)-\Delta c\,\hat a$，从而
+两模型的无量纲角加速度之差为 $\Delta s(\theta)-\cos\theta\,(a-\hat a)-\Delta c(\theta)\,\hat a$，故
 \[
- |z'_{4,\rm true}-z'_{4,\rm poly}|\le\gamma\sqrt V,\qquad
+ |z'_{4,\rm true}-z'_{4,\rm poly}|\le\gamma\sqrt{V(\mathbf{z})},\qquad
  \gamma=J+\beta+CA_* .
 \]
-\note{两种误差要区分}{这里比较两个向量场在同一点的值。仿真曲线的差来自两个随时间分离的状态。后者可用来检查计算现象，不能替代前者在整个椭球上的估计。}
+\note{两种误差要区分}{这里比较两个向量场在同一状态处的值。仿真曲线比较两条轨迹在同一时刻的状态，无法据此给出整个椭球内的误差上界。}
 
 \topic{07 \quad 案例五}{cert}{用下降裕量支付近似误差}
-真实模型和近似模型在同一状态处，只有第二、第四个无量纲导数分量不同。由 $V=z\T Pz$，回到物理时间，令 $\eta_a=a-\hat a$、$\eta_\omega=z'_{4,\rm true}-z'_{4,\rm poly}$，
+同一状态处，仅第二、第四个无量纲导数分量不同。令 $\eta_a=a-\hat a$、$\eta_\omega=z'_{4,\rm true}-z'_{4,\rm poly}$。对 $V(\mathbf{z})=\mathbf{z}\T P\mathbf{z}$ 按物理时间求导，得
 \[
- \dot V_{\rm true}-\dot V_{\rm poly}
-  =2\nu\big((Pz)_2\eta_a+(Pz)_4\eta_\omega\big).
+ \dot V_{\rm true}(\mathbf{z})-\dot V_{\rm poly}(\mathbf{z})
+  =2\nu\big((P\mathbf{z})_2\eta_a+(P\mathbf{z})_4\eta_\omega\big).
 \]
-注意 $(Pz)_i=(P^{1/2}e_i)\T(P^{1/2}z)$，所以 $|(Pz)_i|\le\sqrt{P_{ii}}\sqrt V$。与上页两项误差相乘，均得到正比于 $V$ 的上界。因此
+由 $(P\mathbf{z})_i=(P^{1/2}\mathbf{e}_i)\T(P^{1/2}\mathbf{z})$ 得 $|(P\mathbf{z})_i|\le\sqrt{P_{ii}V(\mathbf{z})}$。乘以上页的误差界，两项均可用 $V(\mathbf{z})$ 的常数倍控制。故
 \begin{equation}\label{eq:true-rate}
- \boxed{\quad \dot V_{\rm true}\le-2(\alpha-\delta)V,\qquad
+ \boxed{\quad \dot V_{\rm true}(\mathbf{z})\le-2(\alpha-\delta)V(\mathbf{z}),\qquad
  \delta=\nu(\sqrt{P_{22}}\beta+\sqrt{P_{44}}\gamma).\quad}
 \end{equation}
 为便于逐步验算，下表按第 \pageref{residual} 页的顺序列出计算结果。
@@ -763,9 +1058,9 @@ $\beta$ & 0.00301908 & $\gamma$ & 0.01203645 & $\nu$ & 3.884882\\
 \bottomrule
 \end{tabular}
 \end{center}
-本次算得 $\delta\simeq0.202356\,\mathrm{s^{-1}}<0.70\,\mathrm{s^{-1}}$。在 $V\le1$ 上，可向保守方向取整为 $\dot V_{\rm true}\le-0.9952\,V$。在边界上 $V=1$，导数严格为负。因此真实模型从该椭球内出发不会离开，下降条件沿整条轨迹都成立。
+本次 $\delta\simeq0.202356\,\mathrm{s^{-1}}<0.70\,\mathrm{s^{-1}}$。当 $V(\mathbf{z})\le1$ 时，保守取整得 $\dot V_{\rm true}(\mathbf{z})\le-0.9952\,V(\mathbf{z})$。边界 $V(\mathbf{z})=1$ 上导数严格为负，故真实模型的轨迹从椭球内出发不会离开，下降条件始终成立。
 \sub{浮点 Gram 证书怎样复核}
-令 $E(p)$ 等于式 \eqref{eq:interval} 两侧的差。用恢复出的 $K$ 重建 $Q$，再计算 $e=\max_{p\in\{0,1/2,1\}}\norm{E(p)}_2$。对二次插值，三个 Lagrange 基函数在 $[0,1]$ 上的绝对值之和至多为 $5/4$，故 $\norm{E(p)}_2\le1.25e$。
+令 $E(p)$ 为式 \eqref{eq:interval} 两侧之差。由恢复的 $K(p)$ 重建 $Q(p)$，计算 $e=\max_{p\in\{0,1/2,1\}}\norm{E(p)}_2$。三个二次 Lagrange 基函数在 $[0,1]$ 上的绝对值之和至多为 $5/4$，故 $\norm{E(p)}_2\le1.25e$。
 若 $g_-=\min(0,\lambda_{\min}(G))$、$s_-=\min(0,\lambda_{\min}(S))$，可估计最坏方向的下界。
 \[
  \lambda_{\min}(Q(p))\ge \epsilon+2g_-+\tfrac14 s_- -1.25e .
@@ -774,7 +1069,7 @@ $\beta$ & 0.00301908 & $\gamma$ & 0.01203645 & $\nu$ & 3.884882\\
 \note{可信度说明}{上述估计是解析推导，代入的矩阵与特征值由浮点运算获得。若要机器可检验的严格证书，还需对数据做有理数重构或带外向舍入的区间运算。静止释放的 $20.53^\circ$ 只是该椭球给出的充分范围。}
 
 \topic{07 \quad 案例五}{sim}{真实摆角与近似摆角相差多少}
-给两个系统相同初值 $(x,\dot x,\theta,\dot\theta)=(0,0,\pi/9,0)$，分别用各自的状态计算反馈。控制律参数完全相同。真实系统用式 \eqref{eq:real}，对照系统用 $s,c$ 代入该式。连续时间仿真采用 DOP853，最大步长 $0.01$ s，按 300 Hz 记录。
+初值取 $(x,\dot x,\theta,\dot\theta)=(0,0,\pi/9,0)$。两个系统都用自己的状态计算同一反馈律。真实模型用式 \eqref{eq:real}，对照模型用 $s_3(\theta),c_2(\theta)$ 替换其中的正弦、余弦。用 DOP853 积分，最大步长 $0.01$ s，按 300 Hz 记录。
 \fig[.95]{cart-traces}{图 6\quad 实线为真实三角函数模型。橙色空心圆为近似模型每隔 0.25 s 的输出。两者在这个尺度上几乎重合。}
 \fig[.83]{force}{图 7\quad 真实模型上的控制力。支点启动时向右，随后制动，最终接近零。图中表示真实时间，动画的前 3 秒仿真做了半速播放。}
 \begin{center}\small
@@ -790,7 +1085,7 @@ $\beta$ & 0.00301908 & $\gamma$ & 0.01203645 & $\nu$ & 3.884882\\
 在所记录的 8 s 内，约从 2.80 s 起摆角保持在 $\pm1^\circ$ 之内，约从 3.74 s 起小车位置保持在 $\pm1$ cm 以内。这两个时刻按记录点统计，未假设摆角或位移单调变化。
 
 \topic{07 \quad 案例五}{compare}{放大轨迹误差，检查下降界}
-\fig{cart-err}{图 8\quad 左图画出两条摆角轨迹之差，纵轴以千分之一度计。右图比较真实闭环上的 $V(t)$ 和带余项的上界 $V(0)e^{-0.9952t}$，纵轴采用对数刻度。}
+\fig{cart-err}{图 8\quad 左图为摆角之差，纵轴以千分之一度计。右图在对数纵轴上比较真实闭环的 $V(\mathbf{z}(t))$ 和带余项的上界 $V(\mathbf{z}(0))e^{-0.9952t}$。}
 \sub{怎样解释图中的差异}
 同一个控制器对两种模型的摆角最大差约为 $0.01085^\circ$，小车位移最大差约为 $0.5249$ mm。这些是当前初值下的轨迹差。式 \eqref{eq:true-rate} 对整个椭球中所有状态都要成立，因此右图中的指数包络可明显高于实际曲线。即使两条轨迹非常接近，也不能由此推断全局稳定。
 \sub{运行代码时先看这两处}
@@ -804,7 +1099,7 @@ s, c = (np.sin(th), np.cos(th)) if real else (
 a = (u + mu*s*(w*w-c))/(1 + mu - mu*c*c)
 dzdt = wn * np.array([z[1], a, w, s-a*c])
 \end{lstlisting}
-其中 \texttt{w} 为 $z_4$，\texttt{wn} 为 $\nu$。当 $V$ 在初始时刻已大于 1，应先说明该证书没有覆盖本次实验。附带程序默认会检查这一条件。
+其中 \texttt{w} 为 $z_4$，\texttt{wn} 为 $\nu$。当 $V(\mathbf{z}_0)>1$ 时，该证书未覆盖本次实验。附带程序默认会检查这一条件。
 \note{从理想模型走向实物}{这里采用全状态、连续反馈、无噪声、无摩擦模型。实际采样保持、测量误差、执行器带宽以及摆杆质量都会改变向量场。要维持式 \eqref{eq:true-rate} 的结论，需要把它们造成的误差单独计入裕量。}
 
 
@@ -813,7 +1108,7 @@ dzdt = wn * np.array([z[1], a, w, s-a*c])
 \begin{center}\small
 \begin{tabular}{@{}rrrrr@{}}
 \toprule
-初始角 & $V(z_0)$ & 最大 $|x|$ (m) & 最大 $|F|$ (N) & 最大摆角差 (度)\\\midrule
+初始角 & $V(\mathbf{z}_0)$ & 最大 $|x|$ (m) & 最大 $|F|$ (N) & 最大摆角差 (度)\\\midrule
 $5^\circ$  & 0.05931 & 0.17686 & 2.7251 & $9.649\times10^{-6}$\\
 $10^\circ$ & 0.23724 & 0.35084 & 5.7235 & $3.138\times10^{-4}$\\
 $15^\circ$ & 0.53379 & 0.52150 & 9.2684 & $2.456\times10^{-3}$\\
@@ -822,7 +1117,7 @@ $20^\circ$ & 0.94896 & 0.69169 & 13.6331 & $1.085\times10^{-2}$\\
 \end{tabular}
 \end{center}
 \sub{先看可以精确预测的量}
-本实验中 $V(z_0)=P_{33}\theta_0^2$。初始角翻倍，初始函数值恰好变为四倍。初始控制力也有解析式
+本实验中 $V(\mathbf{z}_0)=P_{33}\theta_0^2$。初始角翻倍，初始函数值恰好变为四倍。初始控制力也有解析式
 \[
  F_0=Mg\big(K_{0,3}\theta_0+K_{1,3}\theta_0^3/T^2\big).
 \]
@@ -831,83 +1126,88 @@ $20^\circ$ & 0.94896 & 0.69169 & 13.6331 & $1.085\times10^{-2}$\\
 正弦截断余项为 $O(\theta^5)$，余弦截断余项为 $O(\theta^4)$。在平衡点附近沿同方向缩小初值时，控制输入和加速度的一阶部分也相应缩小。因而余弦误差乘以加速度后，常出现五阶量级的误差。这里从 $5^\circ$ 到 $10^\circ$，峰值角差的倍数约为 32.5，与 $2^5=32$ 接近。
 这是一种局部量级解释。要把它写成关于整条轨迹的误差定理，还需控制两套状态之间的偏差积累，不能直接把单点的泰勒余项当成轨迹误差。
 \sub{接下来可以怎样改实验}
-把初始角设为 $25^\circ$ 时，$V(z_0)\approx1.483>1$。直接延长仿真时间不会改变初值未被覆盖的事实。可以尝试调低 $\alpha$、改变允许行程或改进三角近似，重新求出 $P,K$ 并复核余项。每次都要报告 $T$、静止释放截距和 $\alpha-\delta$。
+把初始角设为 $25^\circ$ 时，$V(\mathbf{z}_0)\approx1.483>1$。直接延长仿真时间不会改变初值未被覆盖的事实。可以尝试调低 $\alpha$、改变允许行程或改进三角近似，重新求出 $P,K(p)$ 并复核余项。每次都要报告 $T$、静止释放截距和 $\alpha-\delta$。
 \note{复现位置}{在工程根目录运行 \file{python sweep.py}。脚本直接读取已保存的反馈矩阵，保证所有组使用同一控制器，不会覆盖主实验数据。}
 
+
 \topic{08 \quad 拓展}{density}{用密度函数做凸优化}
-前面一直研究沿单条轨迹下降的函数。Rantzer 的密度函数方法考察加权向量场的散度 \cite{rantzer,dual}。它给出不同的结论，适合放在 Lyapunov 法之后对照学习。
+前面一直研究沿单条轨迹下降的函数。Rantzer 的方法考察加权向量场的散度 \cite{rantzer,dual}。它给出不同的结论，适合放在 Lyapunov 法之后对照学习。
 \sub{定理的一种常用形式}
-设 $F\in C^1(\R^n,\R^n)$、$F(0)=0$。若存在在去心空间上连续可微的非负函数 $\rho$，并满足
+设 $\dot{\mathbf x}=\mathbf F(\mathbf x)$，$\mathbf F$ 在 $\R^n$ 上连续可微，$\mathbf F(\mathbf 0)=\mathbf 0$。若在除去原点的空间上存在连续可微的非负函数 $\rho(\mathbf x)$，满足
 \[
- \int_{\norm{x}\ge1}\frac{\rho(x)\norm{F(x)}}{\norm{x}}\,\mathrm dx<\infty,
- \qquad \nabla\cdot(\rho F)>0\quad\text{几乎处处},
+ \int_{\norm{\mathbf x}\ge1}\frac{\rho(\mathbf x)\norm{\mathbf F(\mathbf x)}}{\norm{\mathbf x}}\,\mathrm d\mathbf x<\infty,
+ \qquad \nabla\cdot\big(\rho(\mathbf x)\mathbf F(\mathbf x)\big)>0\quad\text{几乎处处},
 \]
 则几乎所有初值对应的解均前向存在且趋于原点。允许有零测集例外。仅凭这个结论不能推出原点 Lyapunov 稳定，更不能推出全局渐近稳定。
 \sub{为什么可以把控制器一起求出来}
-对于 $F=f+gu$，引入 $q=\rho u$。此时 $\nabla\cdot(\rho f+gq)$ 对 $\rho,q$ 线性。取固定分母 $b(x)>0$（$x\ne0$）和固定正整数 $\ell$，设
+考虑单输入系统 $\mathbf F(\mathbf x)=\mathbf f(\mathbf x)+\mathbf g(\mathbf x)u(\mathbf x)$。引入 $q(\mathbf x)=\rho(\mathbf x)u(\mathbf x)$ 后，加权向量场 $\rho(\mathbf x)\mathbf f(\mathbf x)+\mathbf g(\mathbf x)q(\mathbf x)$ 对两个未知函数线性。固定正整数 $\ell$ 和多项式 $b(\mathbf x)$，要求当 $\mathbf x\ne\mathbf 0$ 时 $b(\mathbf x)>0$。令
 \[
- \rho=a/b^\ell,\qquad q=c/b^\ell,\qquad w=fa+gc .
+ \rho(\mathbf x)=\frac{a(\mathbf x)}{b(\mathbf x)^\ell},\qquad
+ q(\mathbf x)=\frac{c(\mathbf x)}{b(\mathbf x)^\ell},\qquad
+ \mathbf w(\mathbf x)=\mathbf f(\mathbf x)a(\mathbf x)+\mathbf g(\mathbf x)c(\mathbf x).
 \]
-由乘积求导，
+由乘积求导得到
 \[
- \nabla\cdot(\rho F)=\frac{b\,\nabla\cdot w-\ell\,\nabla b\T w}{b^{\ell+1}}.
+ \nabla\cdot\big(\rho(\mathbf x)\mathbf F(\mathbf x)\big)
+ =\frac{b(\mathbf x)\,\nabla\cdot\mathbf w(\mathbf x)-\ell\,\nabla b(\mathbf x)\T\mathbf w(\mathbf x)}{b(\mathbf x)^{\ell+1}}.
 \]
-分子对 $a,c$ 仿射。可要求分子为非零 SOS，并单独保证 $a$ 的正性。恢复 $u=c/a$ 后还须核查分母、原点处的延拓、闭环光滑性以及无穷远的可积性。
+分子对 $a(\mathbf x),c(\mathbf x)$ 的系数线性。可要求分子为非零 SOS，并单独保证 $a(\mathbf x)$ 在原点外为正。恢复 $u(\mathbf x)=c(\mathbf x)/a(\mathbf x)$ 后还须核查原点处的延拓、闭环光滑性和尾部可积性。
 \sub{把案例一的同一控制器再验证一遍}
-取 $F(x)=-0.56x+0.8x^3-x^5$、$\rho=x^{-6}$。对 $x\ne0$ 有
+取 $F(x)=-0.56x+0.8x^3-x^5$、$\rho(x)=x^{-6}$。对 $x\ne0$ 有
 \[
- x^6(\rho F)'=2.8-2.4x^2+x^4=(x^2-1.2)^2+1.36>0 .
+ x^6\frac{\mathrm d}{\mathrm dx}\big(\rho(x)F(x)\big)=2.8-2.4x^2+x^4=(x^2-1.2)^2+1.36>0 .
 \]
-又有 $\rho |F|/|x|=O(|x|^{-2})$，尾部可积。这就给出几乎处处收敛证明。案例一已经用式 \eqref{eq:controller1} 得到了更强的全局指数稳定性，因此这里能清楚看出两种证书的结论差异。
+又有 $\rho(x) |F(x)|/|x|=O(|x|^{-2})$，尾部可积。这就证明了几乎所有初值对应的解都收敛到原点。案例一用式 \eqref{eq:controller1} 得到了更强的全局指数稳定性。
 
 \topic{08 \quad 拓展}{neural}{与神经网络 Lyapunov 学习的联系}
-Gram 表示启发我们把单项式向量替换为特征映射 $\phi_\theta$。要判断这种替换保留了什么，须把正定性、下降性、优化凸性分开。
+Gram 表示启发我们把单项式向量换成网络特征。这样做以后，正定性、下降性和优化问题的凸性各自还保留吗？
 \sub{固定特征、固定闭环}
-令 $\psi(x)=\phi_\theta(x)-\phi_\theta(0)$。取 $P\succeq0$、$\epsilon>0$，
+令 $\boldsymbol\psi(\mathbf x)=\boldsymbol\phi_{\boldsymbol\theta}(\mathbf x)-\boldsymbol\phi_{\boldsymbol\theta}(\mathbf 0)$，其中 $\boldsymbol\theta$ 是网络参数。取 $P\succeq0$、$\epsilon>0$，
 \[
- V_P(x)=\psi(x)\T P\psi(x)+\epsilon\norm{x}^2.
+ V_P(\mathbf x)=\boldsymbol\psi(\mathbf x)\T P\boldsymbol\psi(\mathbf x)+\epsilon\norm{\mathbf x}^2.
 \]
-额外的二次项保证 $V_P(0)=0$ 和全局正定性，即使某个非零 $x$ 也满足 $\psi(x)=0$。对固定的闭环向量场 $F$，在可微点
+即使某个非零 $\mathbf x$ 使 $\boldsymbol\psi(\mathbf x)=\mathbf 0$，额外的二次项仍保证 $V_P(\mathbf x)>0$。原点处有 $V_P(\mathbf 0)=0$。记特征的雅可比矩阵为 $J_\psi(\mathbf x)$。沿闭环 $\dot{\mathbf x}=\mathbf F(\mathbf x)$，在可微点有
 \[
- \dot V_P=2\psi\T P J_\psi F+2\epsilon x\T F .
+ \dot V_P(\mathbf x)=2\boldsymbol\psi(\mathbf x)\T P J_\psi(\mathbf x)\mathbf F(\mathbf x)+2\epsilon\,\mathbf x\T\mathbf F(\mathbf x).
 \]
-固定 $\theta$ 后，上式对 $P$ 仿射。在所有状态上约束 $\dot V_P+2\alpha V_P\le0$ 是一个含无限多个约束的凸问题。如何找到有限而可靠的表示，是另一个问题。
+固定 $\boldsymbol\theta$ 和衰减率 $\alpha$ 后，在所有可微点要求 $\dot V_P(\mathbf x)+2\alpha V_P(\mathbf x)\le0$，就得到关于 $P$ 的凸约束。难点在于约束有无穷多个，还需处理不可微点。
 \sub{当特征由 ReLU 生成}
-每个固定激活区域内 $\psi=L_i x+b_i$，$J_\psi=L_i$。因此若 $F$ 是多项式，$V_P$ 与 $\dot V_P$ 在该区域内也是多项式，可针对区域的不等式引入第 \pageref{local} 页的 SOS 乘子。区域数可能随网络规模快速增长。
-在拼接边界，普通导数可能不存在。可以对所有相邻的满维区域的极限梯度都验证同一非严格上界，使其凸包中的每个广义梯度也满足该上界。只采用自动微分在折点默认选取的一条梯度，通常无法给出这一保证。
+每个固定激活区域内部都有 $\boldsymbol\psi(\mathbf x)=L_i\mathbf x+\mathbf b_i$，$J_\psi(\mathbf x)=L_i$。若 $\mathbf F(\mathbf x)$ 是多项式向量，$V_P(\mathbf x)$ 与 $\dot V_P(\mathbf x)$ 在该区域内也是多项式，可引入第 \pageref{local} 页的区域乘子。区域数可能随网络规模快速增长。
+
+在拼接边界，普通导数可能不存在。可以要求所有相邻满维区域的极限梯度沿向量场都满足同一个下降上界。由于方向导数表达式对梯度线性，这个上界也适用于它们的凸组合。只检查自动微分在折点选取的一条梯度，通常无法给出这一保证。
 \sub{控制器也未知时}
-若 $F=f+gK\psi$，则产生 $\psi\T P J_\psi gK\psi$。即使网络参数已固定，$P$ 与 $K$ 仍然相乘。要复用式 \eqref{eq:xy}，需先证明所选特征动力学有适用的表示，检查控制器结构在代换后能否恢复，还要处理正定附加项的导数。
-\note{一个值得动手的对照}{固定案例二的控制器，令 $\psi=(q,v,\max(0,q))\T$。把 $q\ge0$ 与 $q\le0$ 分开，各自代入上式。先找出共同的二次证书，再开放第三个特征的权重，观察新解是否改善同一归一化下的下降界。}
+若 $\mathbf F(\mathbf x)=\mathbf f(\mathbf x)+\mathbf g(\mathbf x)K\boldsymbol\psi(\mathbf x)$，求导后会出现 $\boldsymbol\psi(\mathbf x)\T P J_\psi(\mathbf x)\mathbf g(\mathbf x)K\boldsymbol\psi(\mathbf x)$。即使固定了网络，$P$ 和 $K$ 仍然相乘。要复用式 \eqref{eq:xy}，需检查特征动力学的形式、代换后能否恢复控制器，以及额外二次项的导数。
+\stopnote{一个值得动手的对照}{固定案例二的控制器，令 $\boldsymbol\psi(q,v)=(q,v,\max(0,q))\T$。分别考虑 $q\ge0$ 和 $q\le0$。先找共同的二次证书，再放开第三个特征的权重，比较同一归一化下的下降界。}
 
 \topic{09 \quad 自测}{tasks}{六道练习}
 建议先写出等式，再用程序复核。前四题只需纸笔，第五、六题可以对照工程中的矩阵与轨迹。
 \sub{1 \quad 一个多项式能有几个 Gram 矩阵}
-令 $m=(1,x,x^2)\T$，$p=1+x^4$。要求 $p=m\T Qm$。把所有可能的 $Q$ 用一个实参数表示，求这个参数使 $Q\succeq0$ 的范围，并写出端点对应的两种平方和分解。
+令 $\mathbf m(x)=(1,x,x^2)\T$，要求 $1+x^4=\mathbf m(x)\T G\mathbf m(x)$。将所有实对称矩阵 $G$ 的解用一个实参数表示，求这个参数使 $G\succeq0$ 的范围，并写出端点对应的两种平方和分解。
 \sub{2 \quad 为什么裕量会改变可行性}
-对 $\dot x=-x^3$ 和 $V=x^2/2$，证明不存在常数 $\alpha>0$ 使 $\dot V\le-2\alpha V$ 在任意原点邻域成立。求解微分方程，并判断原点是否全局渐近稳定。
+对 $\dot x=-x^3$ 和 $V(x)=x^2/2$，证明不存在常数 $\alpha>0$ 使 $\dot V(x)\le-2\alpha V(x)$ 在任意原点邻域成立。求解微分方程，并判断原点是否全局渐近稳定。
 \sub{3 \quad 手工恢复振子的控制器}
-使用第 \pageref{jointresult} 页的整数解，独立计算 $Y_2$、$P$、$Q_0$。再直接从 $\dot V=2qv+2(q+v)(v+\dot v)$ 出发，验证平方和恒等式。为什么只检验 $Q_0$ 不够？
+使用第 \pageref{jointresult} 页的整数解，独立计算 $Y_2$、$P$、$Q_0$。再直接从 $\dot V(q,v)=2qv+2(q+v)(v+\dot v)$ 出发，验证平方和恒等式。为什么只检验 $Q_0$ 不够？
 \sub{4 \quad 把增益预算从 8 改为 10}
 在案例三的同一结构内推导最优 $c_\star,t_\star$、四个增益以及 $a,d$。把它们代回式 \eqref{eq:quartic} 并检查 $Q_2,Q_4$。若交替优化从 A 组开始，能否仅凭每步可行断言一定达到此值？
 \sub{5 \quad 证书边界在哪里}
 案例四取 $R=1.8$，执行器上限为 4.9。分别考虑 $(q,v)=(1.15,-0.2)$、$(1.15,0.5)$。判断三次与线性指标能否保证整条轨迹不饱和。再将限幅提高到 5，哪些判断会改变？
 \sub{6 \quad 把静止释放改成有初速度}
-倒立摆取 $\theta_0=20^\circ$、$x_0=\dot x_0=0$，允许初始角速度非零。利用第 \pageref{cartnumbers} 页的 $P$ 求出使 $V(z_0)\le1$ 的角速度区间。再用完整矩阵重算，解释区间为何不关于零对称。
+倒立摆取 $\theta_0=20^\circ$、$x_0=\dot x_0=0$，允许初始角速度非零。利用第 \pageref{cartnumbers} 页的 $P$ 求出使 $V(\mathbf{z}_0)\le1$ 的角速度区间。再用完整矩阵重算，解释区间为何不关于零对称。
 \note{答题提示}{第六题先用无量纲角速度 $w=\dot\theta_0/\nu$ 建立一元二次不等式。恢复物理单位时要乘回 $\nu$。}
 
 \topic{09 \quad 自测}{answers}{参考解答与核对方法}
 \q{1}系数匹配后得到
 \[
- Q(b)=\begin{bmatrix}1&0&b\\0&-2b&0\\b&0&1\end{bmatrix},
- \qquad \lambda(Q)=\{1+b,1-b,-2b\}.
+ G(b)=\begin{bmatrix}1&0&b\\0&-2b&0\\b&0&1\end{bmatrix},
+ \qquad \lambda(G(b))=\{1+b,1-b,-2b\}.
 \]
 故 $-1\le b\le0$。$b=0$ 时分解为 $1^2+(x^2)^2$；$b=-1$ 时分解为 $(1-x^2)^2+(\sqrt2\,x)^2$。说明 Gram 矩阵一般不唯一。
 
-\q{2}$-\dot V=x^4$。若存在给定的 $\alpha>0$，则所有充分小的非零 $x$ 都要满足 $x^2\ge\alpha$，矛盾。分离变量得 $x(t)=x_0/\sqrt{1+2x_0^2t}$。绝对值不增加且趋零，原点全局渐近稳定，收敛为代数速度。
+\q{2}$-\dot V(x)=x^4$。若存在给定的 $\alpha>0$，则所有充分小的非零 $x$ 都要满足 $x^2\ge\alpha$，矛盾。分离变量得 $x(t)=x_0/\sqrt{1+2x_0^2t}$。绝对值不增加且趋零，原点全局渐近稳定，收敛为代数速度。
 
-\q{3}$Y_2=[-1,0]$，$P=\left[\begin{smallmatrix}2&1\\1&1\end{smallmatrix}\right]$，$Q_0=\left[\begin{smallmatrix}1&-2\\-2&6\end{smallmatrix}\right]$。闭环满足 $v+\dot v=-2(q+v)-q^2(q+v)$。整理为 $-\dot V-V=v^2+2(q+v)^2+2q^2(q+v)^2$。仅检查 $Q_0$ 不能控制大 $q$ 处的 $q^2Q_2$。
+\q{3}$Y_2=[-1,0]$，$P=\left[\begin{smallmatrix}2&1\\1&1\end{smallmatrix}\right]$，$Q_0=\left[\begin{smallmatrix}1&-2\\-2&6\end{smallmatrix}\right]$。闭环满足 $v+\dot v=-2(q+v)-q^2(q+v)$。整理为 $-\dot V(q,v)-V(q,v)=v^2+2(q+v)^2+2q^2(q+v)^2$。仅检查 $Q_0$ 不能控制大 $q$ 处的 $q^2Q_2$。
 
-\q{4}$B=10$ 时 $c_\star=2$、$t_\star=2$。取 $k=(2,4,2,2)$、$a=9$、$d=2.5$，有 $a-c^2=5>0$ 及 $Q_2=Q_4=2I$。交替优化的目标值单调不减不等于达到全局上界。
+\q{4}$B=10$ 时 $c_\star=2$、$t_\star=2$。取 $\mathbf{k}=(2,4,2,2)$、$a=9$、$d=2.5$，有 $a-c^2=5>0$ 及 $Q_2=Q_4=2I$。交替优化的目标值单调不减不等于达到全局上界。
 
 \q{5}两个初值对应 $V_0=2.225$ 和 $4.045$。前者小于 $3.24$，后者大于 $3.24$。限幅 4.9 只覆盖前一初值的三次反馈证书。限幅 5 也能覆盖前一初值的线性方案。后一个初值始终位于本次设计区域之外。
 
@@ -920,9 +1220,9 @@ Gram 表示启发我们把单项式向量替换为特征映射 $\phi_\theta$。�
 
 
 \topic{09 \quad 自测}{repro}{怎样复现并检查数值解}
-\href{\repoURL}{\textbf{GitHub 仓库}\quad\texttt{\repoURL}}\par
-\sub{只阅读讲义或运行交互实验}
-在工程根目录用 XeLaTeX 连续编译两遍 \file{main.tex}。所有插图都已保存为矢量 PDF，编译时不依赖 Python。在 \file{experiments/SOSLab/} 下双击 \file{SOSLab.html} 即可离线操作案例一至四。页面切换预先求解的参数并重新积分。
+\href{\repoURL}{\textbf{公开配套实验}\quad\texttt{\repoURL}}\par
+\sub{只阅读教材或运行交互实验}
+本版源码随试读包提供。进入解压后的根目录，用 XeLaTeX 连续编译两遍 \file{main.tex}。所有插图都已保存为矢量 PDF，编译时不依赖 Python。在 \file{experiments/SOSLab/} 下双击 \file{SOSLab.html} 即可离线操作案例一至四。页面切换预先求解的参数并重新积分。
 \sub{重算五个案例}
 下面的命令从工程根目录执行。测试环境为 Python 3.11、CVXPY 1.5.3、CLARABEL 0.9.0。建议在独立的虚拟环境安装依赖。
 \begin{lstlisting}[language={}]
@@ -935,18 +1235,18 @@ python verify.py
 python sweep.py
 python experiments/CartPendulumSOS/run.py --angle 20
 \end{lstlisting}
-最后一条会重新求解并更新倒立摆目录中的 \file{solution.json} 和 \file{traces.csv}。若要重画动画，运行相同目录下的 \file{animate.py}，另需 FFmpeg 和中文字体。原动画已随包提供。根目录的 \file{make_figures.py} 用于重新生成讲义插图。
+最后一条会重新求解并更新倒立摆目录中的 \file{solution.json} 和 \file{traces.csv}。若要重画动画，运行相同目录下的 \file{animate.py}，另需 FFmpeg 和中文字体。原动画已随包提供。第 \pageref{sprocedure} 页的图用 \file{plot_interval.py} 绘制，其余插图用 \file{make_figures.py}。
 \sub{拿到新解后，按以下顺序复核}
 \begin{enumerate}
  \item 记录求解状态、目标值和容差。检查所有 Gram 矩阵的最小特征值与逐项系数残差。若数值贴近零，优先看误差相对所留裕量有多大。
- \item 由变换变量恢复原始控制器，直接代回未经约分的动力学，重新计算 $\dot V$。检查输入的符号、状态次序、角度和时间单位。
+ \item 由变换变量恢复原始控制器，直接代回未经约分的动力学，重新计算 $\dot V(\mathbf x)$。检查输入的符号、状态次序、角度和时间单位。
  \item 确认初值位于所证区域，再检查正不变性与输入限制。改变初值不一定需要重新求解，改变模型或反馈后必须重新验证。
  \item 用多组初值测试。若发现反例，先核对状态缩放与导数计算；若没有发现反例，仍需保留解析或数值证书及适用范围。
 \end{enumerate}
-\note{复现差异}{不同版本的求解器可返回略有差异的最优点。保留全部精度做检查。图表或讲义中四舍五入后的矩阵只用于阅读。}
+\note{复现差异}{不同版本的求解器可返回略有差异的最优点。保留全部精度做检查。图表或教材中四舍五入后的矩阵只用于阅读。}
 
 \topic{10 \quad 文献}{reading}{按问题选择原始论文}
-\key{如何从多项式得到 SDP？}\quad 先读 \cite{parrilo} 中的 Gram 矩阵表示与半代数集合上的正性问题。用第 \pageref{gram} 页的系数匹配对照阅读，再回到案例四看区域乘子。
+\key{如何从多项式得到 SDP？}\quad 先读 \cite{parrilo} 中的 Gram 矩阵表示与半代数集合上的正性问题。用第 \pageref{matching} 页的系数匹配对照阅读，再回到案例四看区域乘子。
 \par\key{什么时候能一次联合求解？}\quad 对照 \cite{prajna} 的状态相关矩阵表示与第 \pageref{coupling} 页的常矩阵 $X$。注意不同论文对 Lyapunov 矩阵依赖哪些状态、控制器有哪些自由度的限制。
 \par\key{交替法如何推广到时变轨迹？}\quad 阅读 \cite{majumdar} 第 II 节的平衡点设计，再读第 III 节的轨迹设计。本文案例三用一个可手算上界的振子，专门展示初始化与多解选择的影响。
 \par\key{如何理解对偶证书？}\quad 先读 \cite{rantzer} 的定理 1，再读 \cite{dual} 的有理函数参数化。仔细区分“几乎所有初值收敛”和“原点渐近稳定”。
@@ -976,5 +1276,5 @@ Nonlinear control synthesis by convex optimization.
 \href{https://doi.org/10.1109/TAC.2003.823000}{doi:10.1109/TAC.2003.823000}.
 \end{thebibliography}
 \endgroup
-{\small\color{muted}算例说明\quad 讲义中五个实验采用配套工程的模型、参数与仿真数据。上列文献用于说明方法来源，实验数值由本讲义的程序计算。}
+{\small\color{muted}算例说明\quad 教材中五个实验采用配套工程的模型、参数与仿真数据。上列文献用于说明方法来源，实验数值由本教材的程序计算。}
 \end{document}
